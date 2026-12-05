@@ -1,6 +1,6 @@
 # 💰 Money Agents — December 2026 (real money)
 
-Updated 2026-12-05 13:14 Bangkok · 26 days left · team total profit: **+0 THB**
+Updated 2026-12-05 13:16 Bangkok · 26 days left · team total profit: **+0 THB**
 
 | # | Agent | Profit (THB) | Earned | Spent | Budget left | Sales |
 |---|---|---:|---:|---:|---:|---:|
