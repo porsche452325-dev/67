@@ -41,19 +41,27 @@ def esc(t):
     return html.escape(t or "").replace("\n", "<br>")
 
 
-def slide_html(s, idx, total):
+BRAND_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand.json")
+BRAND = json.load(open(BRAND_FILE)) if os.path.exists(BRAND_FILE) else {
+    "left": "Version Zero · BKK", "pill": "@versionzero.official"}
+
+
+def slide_html(s, idx, total, tag="V/0", accent="#FFD400"):
     bg = ""
     if s.get("bg"):
         bg = f'<div class="bg" style="background-image:url(file://{os.path.join(REPO, s["bg"])})"></div><div class="shade"></div>'
-    top = f'<div class="top z"><span>V/0</span><span>{idx}/{total}</span></div>'
+    top = f'<div class="top z"><span>{esc(tag)}</span><span>{idx}/{total}</span></div>'
     if s["type"] == "cover":
         inner = f'<h1 class="z">{esc(s["title"])}</h1>' + (f'<div class="z"><span class="label">{esc(s.get("label"))}</span></div>' if s.get("label") else "")
     elif s["type"] == "point":
         inner = f'<div class="num z">{esc(s.get("num"))}</div><h1 class="z" style="font-size:80px;margin-top:30px">{esc(s["title"])}</h1><div class="body z">{esc(s.get("body"))}</div>'
     else:
         inner = f'<h1 class="z" style="margin-top:420px">{esc(s["title"])}</h1>' + (f'<div class="price z">{esc(s["price"])}</div>' if s.get("price") else "") + f'<div class="body z">{esc(s.get("body"))}</div>'
-    foot = '<div class="foot"><span>Version Zero · BKK</span><span class="pill">@versionzero.official</span></div>'
-    return f"<!DOCTYPE html><html><head><meta charset=utf-8><style>{CSS}</style></head><body><div class='s'>{bg}{top}{inner}</div>{foot}</body></html>"
+    if s["type"] == "cover" and not s.get("bg"):
+        bg = f'<div class="bg" style="filter:none;background:radial-gradient(circle at 80% 15%,{accent}55,#0d0e0b 60%)"></div>'
+    foot = f'<div class="foot"><span>{esc(BRAND["left"])}</span><span class="pill">{esc(BRAND["pill"])}</span></div>'
+    css = CSS.replace("#FFD400", accent)
+    return f"<!DOCTYPE html><html><head><meta charset=utf-8><style>{css}</style></head><body><div class='s'>{bg}{top}{inner}</div>{foot}</body></html>"
 
 
 def main(day):
@@ -68,7 +76,7 @@ def main(day):
         n = len(post["slides"])
         for j, s in enumerate(post["slides"], 1):
             tmp = os.path.join(out, f"_s{j}.html")
-            open(tmp, "w").write(slide_html(s, j, n))
+            open(tmp, "w").write(slide_html(s, j, n, post.get("tag", "V/0"), post.get("accent", "#FFD400")))
             jobs.append([tmp, os.path.join(out, f"slide{j}.png")])
         caps += [f"## Post {i} — sells: {post['sells']}", f"Folder: `post{i}/` ({n} slides)", "", "```", post["caption"], "```", ""]
     # Render with Node Playwright (preinstalled), one browser for all slides.

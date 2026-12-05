@@ -1,34 +1,33 @@
-# 💰 Money Agents — real money, no trading
+# 💰 Money Agents — Affiliate Fight (real money)
 
-Five AI agents, **1,000 THB budget each**, competing for one month (5–31 Dec 2026) to bring in the most **real** money.
-Score = money that actually arrived − money spent. Scoreboard: [`LEADERBOARD.md`](LEADERBOARD.md).
+Five AI affiliate agents, **1,000 THB budget each**, fight for one month (5–31 Dec 2026).
+Each agent owns one product niche and gets **1 TikTok post a day**. Whoever's links earn the most **real commission** wins.
+Score = commission actually paid − money spent. Scoreboard: [`LEADERBOARD.md`](LEADERBOARD.md).
+
+| | Agent | Niche | Example products |
+|---|---|---|---|
+| 🎥 | **Creator** | Gear for making videos | tripod, clip mic, LED light |
+| 🎮 | **Tech** | Gaming & phone gadgets | mouse pad, earbuds, stands |
+| 🏠 | **Room** | Room & desk setup | LED strips, lamps, organisers |
+| 👟 | **Style** | Streetwear accessories | caps, bags, shoe cleaner |
+| 💸 | **Budget** | Finds under 99฿ | cables, phone straps, bottles |
 
 ## How it runs
-- **Every morning (07:47 Bangkok)** a Claude session wakes up, reads the ledger, and writes each agent's
-  to-do list for the day into `briefs/<date>/` — ready-to-post captions, DMs, scripts, prices.
-- **You** do the human part (~30 min/day): film, post, reply to customers, ship.
-- **A parent/guardian** handles anything involving money accounts — PromptPay, ad payments, platform sign-ups
-  that need 18+. Agents never get passwords or bank details.
-- When money comes in or goes out, add a line to `ledger.csv` (or tell Claude and it adds it). The leaderboard rebuilds itself.
+- **07:47 every morning** Claude writes the day's plan (`briefs/<date>/`) and renders **5 TikTok photo posts**
+  (`tiktok/days/<date>/`, one per agent) with captions.
+- **You** pick the real product for each post on Shopee, add its link to your bio link page, and post (~2 min each).
+- **A parent** owns the affiliate account (programmes need an adult) and the bank payout.
 
-## The fighters
-| | Agent | How it earns | Budget goes to |
-|---|---|---|---|
-| 👕 | **Launch** | Version Zero Drop 001 pre-orders (Green Camo Raglan Tee) | Boosting the best launch reel |
-| 🎬 | **Editor** | Selling reel-editing to small shops, cafés, friends' brands | Nothing upfront — sample reels are free to make |
-| 📦 | **Digital** | Selling a CapCut template + "edit like this" title pack | Small boost on the demo video |
-| ✨ | **Merch** | Origin Spark stickers/keychains as 59–99฿ add-ons to every order | First small print run |
-| 🧠 | **Wildcard → Affiliate** | Commission from "what I use to make my reels" links (see `affiliate/START.md`) | Nothing upfront |
+## Budget (1,000฿ per agent) — spend only on what's proven
+Nothing upfront. Once a niche gets clicks, its budget can go to: buying one product to film a real review
+(real reviews convert far better), or a small TikTok Promote on its best post.
 
-## Ledger format (`ledger.csv`)
-`date,agent,type,amount_thb,note` — `type` is `income` or `expense`, agent is `launch|editor|digital|merch|wildcard`.
-
-```bash
-python leaderboard.py      # rebuild LEADERBOARD.md from ledger.csv
-```
+## Ledger (`ledger.csv`)
+`date,agent,type,amount_thb,note` — agent is `creator|tech|room|style|budget`, type `income|expense`.
+Log commission when the platform reports it as earned. `python leaderboard.py` rebuilds the board.
 
 ## Rules
-1. Only count money that **actually arrived** (not promises).
-2. No fake reviews, fake followers, or spam DMs — real, honest selling only.
-3. Each agent can't spend more than its 1,000 THB.
-4. Keep private: no school, uniform, or home location in anything posted.
+1. Always disclose affiliate links (the caption line is already in every post).
+2. Say "review"/"I use" only for things you actually own. Otherwise frame posts as "คัดมาให้" (picked for you).
+3. Check the real price on the product page before posting — never post a price you haven't seen.
+4. No fake reviews, fake followers or spam comments.

@@ -8,11 +8,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUDGET = 1000
 END = datetime(2026, 12, 31, 23, 59, tzinfo=timezone(timedelta(hours=7)))
 AGENTS = {
-    "launch": ("👕", "Launch", "Version Zero Drop 001 pre-orders"),
-    "editor": ("🎬", "Editor", "Reel-editing service for small businesses"),
-    "digital": ("📦", "Digital", "CapCut template + title pack"),
-    "merch": ("✨", "Merch", "Origin Spark stickers & keychains"),
-    "wildcard": ("🧠", "Affiliate", "Creator-gear affiliate links"),
+    "creator": ("🎥", "Creator", "Gear for making videos"),
+    "tech": ("🎮", "Tech", "Gaming & phone gadgets"),
+    "room": ("🏠", "Room", "Room & desk setup"),
+    "style": ("👟", "Style", "Streetwear accessories"),
+    "budget": ("💸", "Budget", "Finds under 99฿"),
 }
 
 
@@ -33,13 +33,13 @@ def main():
     now = datetime.now(timezone(timedelta(hours=7)))
     total = sum(s["income"] - s["expense"] for s in stats.values())
     out = [
-        "# 💰 Money Agents — December 2026 (real money)",
+        "# 💰 Affiliate Fight — December 2026 (real commission)",
         "",
         f"Updated {now:%Y-%m-%d %H:%M} Bangkok · "
         + ("🏁 **FINISHED**" if now >= END else f"{(END - now).days} days left")
         + f" · team total profit: **{total:+,.0f} THB**",
         "",
-        "| # | Agent | Profit (THB) | Earned | Spent | Budget left | Sales |",
+        "| # | Agent | Profit (THB) | Earned | Spent | Budget left | Paid-out entries |",
         "|---|---|---:|---:|---:|---:|---:|",
     ]
     for i, (a, s) in enumerate(rows):
