@@ -61,6 +61,24 @@ def fetch_prices(coins):
     raise RuntimeError(f"price fetch failed: {last}")
 
 
+def seed_history(st, coins):
+    """First run only: preload the last 24h of 30-min prices so every agent can trade from tick one."""
+    for c in coins:
+        if len(st["price_history"].get(c, [])) >= 48:
+            continue
+        url = (f"https://api.coingecko.com/api/v3/coins/{c}/market_chart?"
+               + urllib.parse.urlencode({"vs_currency": "thb", "days": "1"}))
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "ai-arena/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                pts = [p[1] for p in json.load(r).get("prices", [])]
+            st["price_history"][c] = pts[::6][-48:]  # 5-min points -> 30-min
+            print(f"seeded {c}: {len(st['price_history'][c])} points")
+        except Exception as e:
+            print(f"could not seed {c}: {e!r}")
+        time.sleep(3)  # stay under the free API rate limit
+
+
 class FakeMarket:
     """Random-walk prices for offline testing."""
     def __init__(self, coins, seed=1):
@@ -297,6 +315,8 @@ def main():
 
     st = load_state(config, agents)
     now = datetime.now(BKK)
+    if st["ticks"] == 0:
+        seed_history(st, config["coins"])
     market = fetch_prices(config["coins"])
     rows, finished = tick(st, config, agents, market, now)
     save_state(st)
