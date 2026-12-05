@@ -9,4 +9,6 @@ Suggested times: 08:00 · 12:00 · 16:00 · 19:00 · 21:00 (your 14-day series v
 
 **Before posting, check every line is true for you** — change or skip anything that isn't.
 
-Re-render by hand: `python make_posts.py days/2026-12-05` (needs Node + Playwright).
+**Videos:** `node make_video.js days/<date> <1-5>` renders an animated 15–18 s MP4 (`postN/video.mp4`, silent — add a trending TikTok sound when posting).
+
+Re-render slides by hand: `python make_posts.py days/<date>` (needs Node + Playwright).
