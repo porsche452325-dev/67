@@ -12,7 +12,7 @@ AGENTS = {
     "editor": ("🎬", "Editor", "Reel-editing service for small businesses"),
     "digital": ("📦", "Digital", "CapCut template + title pack"),
     "merch": ("✨", "Merch", "Origin Spark stickers & keychains"),
-    "wildcard": ("🧠", "Wildcard", "Claude's pick of the week"),
+    "wildcard": ("🧠", "Affiliate", "Creator-gear affiliate links"),
 }
 
 

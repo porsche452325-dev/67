@@ -18,7 +18,7 @@ Score = money that actually arrived − money spent. Scoreboard: [`LEADERBOARD.m
 | 🎬 | **Editor** | Selling reel-editing to small shops, cafés, friends' brands | Nothing upfront — sample reels are free to make |
 | 📦 | **Digital** | Selling a CapCut template + "edit like this" title pack | Small boost on the demo video |
 | ✨ | **Merch** | Origin Spark stickers/keychains as 59–99฿ add-ons to every order | First small print run |
-| 🧠 | **Wildcard** | Claude picks a new idea each week based on what's working | Whatever it proposes, with your OK |
+| 🧠 | **Wildcard → Affiliate** | Commission from "what I use to make my reels" links (see `affiliate/START.md`) | Nothing upfront |
 
 ## Ledger format (`ledger.csv`)
 `date,agent,type,amount_thb,note` — `type` is `income` or `expense`, agent is `launch|editor|digital|merch|wildcard`.
