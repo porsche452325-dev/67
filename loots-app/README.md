@@ -33,7 +33,27 @@ npm run dev        # open http://localhost:5173
 
 New Spotify apps run in Development Mode: only 5 named users can connect, and the app owner needs Spotify Premium. Wider access needs Spotify's approval. Song search and 30-second previews use Apple's iTunes Search API, so they work without Spotify.
 
-## Deploy
+## Host on Manus (or any static host)
+
+LOOTS is a static site: after `npm run build`, everything is in `dist/`. `npm run zip` packs it as `loots-site.zip`.
+
+**Option A: upload the ZIP.** Give Manus `loots-site.zip` and ask:
+
+> Host this static website. Unzip it and serve the files as they are, with index.html as the home page. It's a single-page app: any address that isn't a file (like /explore or /u/lena) must serve index.html. Don't change or rebuild the files.
+
+**Option B: from GitHub.** Give Manus this repository and ask:
+
+> Deploy the web app in the loots-app folder. Run `npm install` and `npm run build`, then serve the `dist` folder as a static site. Any address that isn't a file must serve index.html. Set these environment variables before building: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_SPOTIFY_CLIENT_ID (leave them out to run in demo mode).
+
+The build includes `404.html` and `_redirects`, so links like `/explore` still work on hosts that can't be told about single-page apps.
+
+Environment variables are baked in at build time. The ZIP was built without them, so it runs in demo mode. For live mode, rebuild with your keys (option B, or `npm run zip` on your computer after filling in `.env`).
+
+After hosting, add your new address in two places:
+- Supabase: Authentication → URL Configuration → Site URL.
+- Spotify developer app: redirect URI `https://YOUR-ADDRESS/callback`.
+
+## Deploy on Netlify
 
 `netlify.toml` is included: connect the repo on Netlify, set the base directory to `loots-app`, and add the same `VITE_…` variables under Site settings → Environment variables.
 
