@@ -116,15 +116,18 @@ export default function Create() {
   }
 
   return (
-    <div className="shell slide">
+    <div className="shell slide wide">
       <Deco kind="create" />
       <header className="topbar">
         <button className="icon-btn squish" aria-label="Close" onClick={() => nav(-1)}><Icon name="close" size={24} /></button>
         <span className="display" style={{ fontWeight: 700, fontSize: 18, flex: 1, textAlign: 'center' }}>New drop</span>
         <button className="icon-btn squish" aria-label="Save or share image" onClick={share} disabled={!song}><Icon name="download" size={22} /></button>
       </header>
-      <div className="scroll" style={{ padding: '4px 16px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div className="scroll create-grid" style={{ padding: '4px 16px 24px' }}>
+        <div className="create-preview">
         <canvas ref={canvas} aria-label="Preview of your drop" style={{ width: '100%', aspectRatio: `${W} / ${H}`, borderRadius: 18, border: '2px solid var(--text)', boxShadow: '4px 4px 0 var(--text)', display: 'block' }} />
+        </div>
+        <div className="create-controls">
 
         <button className="card squish" onClick={() => setPicking(true)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, textAlign: 'left', color: 'var(--text)', width: '100%' }}>
           {song ? <SongArt song={song} size={48} /> : <span className="pop lime" style={{ width: 48, height: 48, padding: 0 }}><Icon name="plus" size={22} width={2.4} /></span>}
@@ -192,6 +195,7 @@ export default function Create() {
         <button className="pop lime big block" onClick={post} disabled={busy || !song}>
           {busy ? <Eq color="#0E0E12" /> : 'Drop it'}
         </button>
+        </div>
       </div>
       {picking && <SongPicker onClose={() => setPicking(false)} onPick={(s) => { setSong(s); setPicking(false); }} />}
     </div>

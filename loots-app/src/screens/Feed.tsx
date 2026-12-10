@@ -71,10 +71,10 @@ export default function Feed() {
     <div className="shell">
       <Deco kind="home" />
       <header className="topbar" style={{ justifyContent: 'space-between', zIndex: 3 }}>
-        <h1 style={{ margin: 0, color: 'var(--text)' }}>
+        <h1 className="phone-only" style={{ margin: 0, color: 'var(--text)' }}>
           <Wordmark height={28} />
         </h1>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginLeft: 'auto' }}>
           <Link to="/new" className="pop lime" aria-label="New post" style={{ padding: '0 14px 0 10px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 16 }}>
             <Icon name="plus" size={20} width={3} />
             Drop

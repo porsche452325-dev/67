@@ -12,6 +12,7 @@ import SpotifyCallback from './screens/SpotifyCallback';
 import { Legal } from './screens/Settings';
 import { Eq } from './components/ui';
 import { LogoMark } from './components/Logo';
+import { Sidebar } from './components/Sidebar';
 import type { ReactElement } from 'react';
 
 function Private({ children }: { children: ReactElement }) {
@@ -25,7 +26,12 @@ function Private({ children }: { children: ReactElement }) {
       </div>
     );
   if (!me) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
-  return children;
+  return (
+    <div className="app-frame">
+      <Sidebar />
+      {children}
+    </div>
+  );
 }
 
 export default function App() {

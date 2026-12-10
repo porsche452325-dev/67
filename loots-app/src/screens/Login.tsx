@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context';
 import { store } from '../lib/store';
-import { Wordmark } from '../components/Logo';
+import { LogoMark, Wordmark } from '../components/Logo';
 import { Deco, Eq, Icon } from '../components/ui';
 
 export default function Login() {
@@ -65,6 +65,12 @@ export default function Login() {
   }
 
   return (
+    <div className="auth-frame">
+    <aside className="auth-hero" aria-hidden="true">
+      <LogoMark size={200} />
+      <div style={{ color: '#fff' }}><Wordmark height={64} /></div>
+      <p>Share your music taste. See what your friends are playing. Tied together by the songs you love.</p>
+    </aside>
     <div className="shell">
       <Deco kind="login" />
       <main className="scroll enter" style={{ padding: 'max(24px, env(safe-area-inset-top)) 24px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -139,6 +145,7 @@ export default function Login() {
           <a href="/legal#privacy" style={{ color: 'var(--text)', fontWeight: 600, textDecoration: 'underline' }}>Privacy Policy</a>.
         </p>
       </main>
+    </div>
     </div>
   );
 }

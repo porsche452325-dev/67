@@ -95,14 +95,15 @@ export default function Inbox() {
             )}
             {list.map((t) => {
               const mine = t.last.fromId === me?.id;
-              const preview = t.last.song ? `${mine ? 'You sent' : 'Sent'} ♪ ${t.last.song.title}` : `${mine ? 'You: ' : ''}${t.last.text ?? ''}`;
+              const empty = !t.last.createdAt;
+              const preview = empty ? 'Say hi' : t.last.song ? `${mine ? 'You sent' : 'Sent'} ♪ ${t.last.song.title}` : `${mine ? 'You: ' : ''}${t.last.text ?? ''}`;
               const body = (
                 <>
                   <Avatar p={t.other} size={52} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontWeight: 600 }}>{t.other.username}</span>
                     <span className="muted" style={{ display: 'block', fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {preview} · {timeAgo(t.last.createdAt)}
+                      {empty ? preview : `${preview} · ${timeAgo(t.last.createdAt)}`}
                     </span>
                   </span>
                   {share ? <span className="pop lime" style={{ minHeight: 36 }}>Send</span> : <Icon name="chevron" size={18} />}

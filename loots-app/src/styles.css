@@ -197,3 +197,74 @@ textarea.field { height: auto; min-height: 88px; padding: 12px 14px; resize: ver
 .switch i { width: 24px; height: 24px; border-radius: 50%; background: var(--muted); transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s; }
 [aria-checked='true'] > .switch { background: var(--lime); border-color: var(--text); }
 [aria-checked='true'] > .switch i { transform: translateX(20px); background: var(--ink); }
+
+/* ---------- Computers and tablets ---------- */
+.sidebar, .auth-hero { display: none; }
+@media (min-width: 900px) {
+  .phone-only { display: none !important; }
+  .app-frame { display: flex; height: 100%; }
+  .app-frame .tabbar { display: none; }
+  .app-frame .shell { flex: 1; max-width: none; margin: 0; border: 0; }
+  /* keep content at a readable width, centred in the space next to the menu */
+  .app-frame .shell > :not(.deco) { padding-left: max(20px, calc((100% - 620px) / 2)) !important; padding-right: max(20px, calc((100% - 620px) / 2)) !important; }
+  .app-frame .scroll { scrollbar-width: thin; }
+  .app-frame .scroll::-webkit-scrollbar { display: block; width: 8px; }
+  .app-frame .scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+
+  .sidebar {
+    display: flex; flex-direction: column; gap: 6px; width: 260px; flex: none; height: 100%;
+    padding: 24px 16px; border-right: 2px solid var(--text); background: var(--bg); position: relative; z-index: 2; overflow-y: auto;
+  }
+  .side-logo { color: var(--text); padding: 6px 12px 22px; display: block; }
+  .side-logo-mark { display: none; }
+  .sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+  .side-link {
+    display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 0 14px; border-radius: 14px;
+    color: var(--text); font-weight: 600; font-size: 17px; border: 2px solid transparent;
+    transition: background 0.15s, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .side-link:hover { background: var(--surface); }
+  .side-link:active { transform: scale(0.97); }
+  .side-link.active { background: var(--lime); color: var(--ink); border-color: var(--text); box-shadow: 3px 3px 0 var(--text); font-weight: 700; }
+  .side-drop { margin-top: 18px; }
+  .side-me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; color: var(--text); }
+  .side-me:hover { background: var(--surface); }
+  .side-me > span { min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+  .side-me b, .side-me .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* pop-ups become centred windows */
+  .sheet-back { justify-content: center; padding: 24px; }
+  .sheet { max-width: 560px; border-radius: 22px; border-bottom: 2px solid var(--text); box-shadow: 6px 6px 0 var(--text); max-height: 86vh; }
+
+  /* login: brand panel on the left, form on the right */
+  .auth-frame { display: flex; height: 100%; }
+  .auth-hero {
+    display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 28px; padding: 64px;
+    background: #0E0E12; color: #D8D8DE; border-right: 2px solid var(--text);
+  }
+  .auth-hero p { font-size: 22px; line-height: 1.45; max-width: 460px; margin: 0; }
+  .auth-frame .shell { flex: none; width: 480px; margin: 0; border: 0; }
+}
+/* narrower computers and tablets: icon-only menu */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .sidebar { width: 88px; align-items: center; padding: 20px 12px; }
+  .side-logo { padding: 4px 0 18px; }
+  .side-logo-full { display: none; }
+  .side-logo-mark { display: block; }
+  .side-link { width: 56px; justify-content: center; padding: 0; }
+  .side-link span, .side-drop span, .side-me > span { display: none; }
+  .side-drop { width: 56px !important; padding: 0; }
+  .side-me { padding: 4px; }
+  .auth-hero { padding: 40px; }
+  .auth-hero svg:first-child { width: 140px; height: 140px; }
+}
+
+/* New drop: preview and controls */
+.create-grid { display: flex; flex-direction: column; gap: 18px; }
+.create-controls { display: flex; flex-direction: column; gap: 18px; }
+@media (min-width: 900px) {
+  .app-frame .shell.wide > :not(.deco) { padding-left: max(20px, calc((100% - 980px) / 2)) !important; padding-right: max(20px, calc((100% - 980px) / 2)) !important; }
+  .create-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .create-preview { position: sticky; top: 0; }
+  .create-preview canvas { max-height: calc(100vh - 110px); width: auto !important; max-width: 100%; margin: 0 auto; }
+}
