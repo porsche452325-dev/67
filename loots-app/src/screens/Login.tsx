@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context';
 import { store } from '../lib/store';
+import { Wordmark } from '../components/Logo';
 import { Deco, Eq, Icon } from '../components/ui';
 
 export default function Login() {
@@ -68,7 +69,7 @@ export default function Login() {
       <Deco kind="login" />
       <main className="scroll enter" style={{ padding: 'max(24px, env(safe-area-inset-top)) 24px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
-          <div className="logo" style={{ fontSize: 48, lineHeight: '52px' }} aria-hidden="true">LOOTS</div>
+          <div style={{ color: 'var(--text)', padding: '8px 0 4px' }}><Wordmark height={44} /></div>
           <h1 className="display" style={{ margin: '6px 0 4px', fontSize: 26 }}>{login ? 'Welcome back' : 'Create your account'}</h1>
           <p className="muted" style={{ margin: 0, fontSize: 15 }}>{login ? 'Log in to see what your friends are playing.' : 'Share your taste in under a minute.'}</p>
           {store.mode === 'demo' && (

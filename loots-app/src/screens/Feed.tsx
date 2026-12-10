@@ -8,6 +8,7 @@ import { currentlyPlaying, spotifyConnected } from '../lib/spotify';
 import { Avatar, Deco, Icon, TabBar } from '../components/ui';
 import { PostCard } from '../components/PostCard';
 import { SongPicker } from '../components/SongPicker';
+import { Wordmark } from '../components/Logo';
 
 export default function Feed() {
   const { me, notify, refreshMe } = useApp();
@@ -70,8 +71,8 @@ export default function Feed() {
     <div className="shell">
       <Deco kind="home" />
       <header className="topbar" style={{ justifyContent: 'space-between', zIndex: 3 }}>
-        <h1 className="logo" style={{ fontFamily: "'Rubik Vinyl', sans-serif", fontWeight: 400, fontSize: 30, display: 'flex', alignItems: 'center', gap: 6 }}>
-          LOOTS<span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--lime)', border: '2px solid var(--text)' }} />
+        <h1 style={{ margin: 0, color: 'var(--text)' }}>
+          <Wordmark height={28} />
         </h1>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <Link to="/new" className="pop lime" aria-label="New post" style={{ padding: '0 14px 0 10px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 16 }}>

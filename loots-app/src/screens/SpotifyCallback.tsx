@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { finishSpotifyLogin } from '../lib/spotify';
 import { useApp } from '../context';
 import { Eq } from '../components/ui';
+import { LogoMark } from '../components/Logo';
 
 export default function SpotifyCallback() {
   const nav = useNavigate();
@@ -36,7 +37,7 @@ export default function SpotifyCallback() {
         </>
       ) : (
         <>
-          <div className="logo" style={{ fontSize: 40 }}>LOOTS</div>
+          <LogoMark size={64} />
           <Eq color="var(--accent-ink)" height={22} />
           <p className="muted" role="status">Connecting Spotify…</p>
         </>

@@ -11,6 +11,7 @@ import Settings from './screens/Settings';
 import SpotifyCallback from './screens/SpotifyCallback';
 import { Legal } from './screens/Settings';
 import { Eq } from './components/ui';
+import { LogoMark } from './components/Logo';
 import type { ReactElement } from 'react';
 
 function Private({ children }: { children: ReactElement }) {
@@ -19,7 +20,7 @@ function Private({ children }: { children: ReactElement }) {
   if (!ready)
     return (
       <div className="shell" style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }} aria-busy="true">
-        <div className="logo" style={{ fontSize: 44 }}>LOOTS</div>
+        <LogoMark size={64} />
         <Eq color="var(--accent-ink)" height={22} />
       </div>
     );
