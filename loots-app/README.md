@@ -19,8 +19,14 @@ npm run dev        # open http://localhost:5173
 
 ## Go live with Supabase (shared accounts)
 
+The database setup lives in `supabase/migrations/`. Supabase can run it for you from GitHub:
+- **From GitHub (recommended):** in your Supabase project open **Project Settings → Integrations → GitHub**, connect this repository, set **Supabase directory** to `loots-app/supabase`, **Production branch** to `main`, and turn on **Deploy to production**. Every change merged into `main` then updates the database.
+- **By hand:** paste `supabase/migrations/20261211000000_loots_init.sql` into the SQL Editor and press Run. It's safe to run again.
+
+Steps:
+
 1. Create a free account at supabase.com and a **New project** (any name, e.g. `loots`; pick the region closest to your users).
-2. **SQL Editor → New query**: paste all of `supabase/schema.sql` and press **Run**. It sets up the tables, security rules, live chat and photo storage.
+2. Set up the database, from GitHub or by hand (see above). It creates the tables, security rules, live chat and photo storage.
 3. **Authentication → Sign In / Providers → Email**: turn off **Confirm email**, so new users can log in straight away. (Supabase's free email sending only allows a few emails an hour.)
 4. **Authentication → URL Configuration**: set **Site URL** to your site address, and add `https://YOUR-SITE/**` under **Redirect URLs**.
 5. **Project Settings → API**: copy the **Project URL** and the **anon public** key. Never use the `service_role` key in the app.

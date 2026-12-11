@@ -1,5 +1,6 @@
--- LOOTS database schema for Supabase.
--- Run this whole file once in your Supabase project's SQL editor.
+-- LOOTS database setup for Supabase.
+-- Runs automatically through the Supabase GitHub integration, or paste it into the SQL Editor and press Run.
+-- Safe to run more than once.
 
 create extension if not exists pgcrypto;
 
