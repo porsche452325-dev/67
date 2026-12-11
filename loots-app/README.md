@@ -17,13 +17,20 @@ npm run dev        # open http://localhost:5173
 
 `npm run build` makes a production build in `dist/`. `npm run typecheck` checks the code.
 
-## Go live with Supabase
+## Go live with Supabase (shared accounts)
 
-1. Create a free project at supabase.com.
-2. In **SQL Editor**, paste and run `supabase/schema.sql`. This creates the tables, security rules, realtime chat and the `posts` photo bucket.
-3. In **Project Settings → API**, copy the project URL and the `anon` public key.
-4. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-5. Optional: to turn on "Continue with Google / Apple", go to **Authentication → Providers** and add your site URL under **URL Configuration**.
+1. Create a free account at supabase.com and a **New project** (any name, e.g. `loots`; pick the region closest to your users).
+2. **SQL Editor → New query**: paste all of `supabase/schema.sql` and press **Run**. It sets up the tables, security rules, live chat and photo storage.
+3. **Authentication → Sign In / Providers → Email**: turn off **Confirm email**, so new users can log in straight away. (Supabase's free email sending only allows a few emails an hour.)
+4. **Authentication → URL Configuration**: set **Site URL** to your site address, and add `https://YOUR-SITE/**` under **Redirect URLs**.
+5. **Project Settings → API**: copy the **Project URL** and the **anon public** key. Never use the `service_role` key in the app.
+6. Put them in `config.js` (in the site's root folder after building, or `public/config.js` before):
+   ```js
+   window.LOOTS_CONFIG = { supabaseUrl: 'https://xxxx.supabase.co', supabaseAnonKey: 'eyJ…', spotifyClientId: '' };
+   ```
+   No rebuild is needed: re-upload the site with the edited `config.js`. (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` still work too.)
+
+When it's live, the login page no longer says "Demo mode". Demo accounts made earlier stay on the device that made them and don't move to the shared database.
 
 ## Connect Spotify (optional)
 
@@ -47,7 +54,7 @@ LOOTS is a static site: after `npm run build`, everything is in `dist/`. `npm ru
 
 The build includes `404.html` and `_redirects`, so links like `/explore` still work on hosts that can't be told about single-page apps.
 
-Environment variables are baked in at build time. The ZIP was built without them, so it runs in demo mode. For live mode, rebuild with your keys (option B, or `npm run zip` on your computer after filling in `.env`).
+The ZIP runs in demo mode until you fill in `config.js` with your Supabase keys (see above). You can edit that one file and re-upload; nothing else needs rebuilding.
 
 After hosting, add your new address in two places:
 - Supabase: Authentication → URL Configuration → Site URL.

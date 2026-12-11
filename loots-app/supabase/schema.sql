@@ -161,3 +161,15 @@ create policy "post images readable" on storage.objects for select using (bucket
 drop policy if exists "upload own post images" on storage.objects;
 create policy "upload own post images" on storage.objects for insert to authenticated
   with check (bucket_id = 'posts' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Sign-up: lets the app check whether a username is free before the account exists.
+create or replace function public.username_available(p_username text)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select not exists (select 1 from public.profiles where username = lower(p_username));
+$$;
+revoke all on function public.username_available(text) from public;
+grant execute on function public.username_available(text) to anon, authenticated;

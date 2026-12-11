@@ -1,8 +1,9 @@
+import { config } from './config';
 import type { Song } from './types';
 import { colorFor } from './util';
 
 // Spotify connection using the Authorization Code flow with PKCE (no secret needed in the app).
-const CLIENT_ID = (import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined) || '';
+const CLIENT_ID = config.spotifyClientId || '';
 const SCOPES = 'user-read-currently-playing user-read-recently-played user-top-read';
 const TOKEN_KEY = 'loots-spotify-token';
 const VERIFIER_KEY = 'loots-spotify-verifier';
@@ -40,7 +41,7 @@ function base64url(bytes: ArrayBuffer | Uint8Array) {
 }
 
 export async function connectSpotify() {
-  if (!CLIENT_ID) throw new Error('Spotify is not set up yet. Add VITE_SPOTIFY_CLIENT_ID to the app settings.');
+  if (!CLIENT_ID) throw new Error('Spotify is not set up yet. Add your Spotify Client ID to config.js.');
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(64)));
   sessionStorage.setItem(VERIFIER_KEY, verifier);
   const challenge = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));

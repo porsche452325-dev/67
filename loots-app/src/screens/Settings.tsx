@@ -222,7 +222,7 @@ function Music() {
             Connect to share what you’re playing as your note, pick from recently played songs, and see your top artists on your profile. LOOTS never posts anything without you.
           </p>
           {!spotifyConfigured() ? (
-            <p className="muted" style={{ margin: 0, fontSize: 14 }}>Spotify isn’t set up on this server yet. Add <code>VITE_SPOTIFY_CLIENT_ID</code> to turn it on.</p>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>Spotify isn’t set up on this server yet. Add your Spotify Client ID to <code>config.js</code> to turn it on.</p>
           ) : connected ? (
             <button className="pop plain block" onClick={() => { disconnectSpotify(); setConnected(false); notify('Spotify disconnected'); }}>Disconnect</button>
           ) : (

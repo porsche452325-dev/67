@@ -128,8 +128,8 @@ export function createSupabaseStore(url: string, key: string): Store {
     async signUp(identifier, password, username) {
       const name = cleanUsername(username);
       if (!USERNAME_RE.test(name)) throw new Error('Usernames use 3–24 letters, numbers, dots or underscores.');
-      const { data: taken } = await sb.from('profiles').select('id').eq('username', name).maybeSingle();
-      if (taken) throw new Error('That username is taken. Try another one.');
+      const { data: free, error: checkError } = await sb.rpc('username_available', { p_username: name });
+      if (!checkError && free === false) throw new Error('That username is taken. Try another one.');
       const email = identifier.trim().toLowerCase();
       if (!email.includes('@')) throw new Error('Sign up with an email address. Phone sign-up needs SMS set up first.');
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username: name } } });
