@@ -9,8 +9,8 @@ from unittest import mock
 import bot
 import dashboard
 
-H = 3600
-CFG = json.loads((bot.HERE / "rules.json").read_text())
+H = bot.BAR
+CFG = dict(json.loads((bot.HERE / "rules.json").read_text()), days=6)
 
 
 def cfg(**risk):
@@ -71,10 +71,10 @@ class Fills(unittest.TestCase):
 class LiveMatchesBacktest(unittest.TestCase):
     def test_many_small_runs_equal_one_replay(self):
         """Also proves there is no look-ahead: a live run only ever sees prices up to its own time."""
-        data = {s: market(i, 2400) for i, s in enumerate(CFG["markets"])}
-        begin, stop = 1000 * H, 1720 * H
+        data = {s: market(i, 3000) for i, s in enumerate(CFG["markets"])}
+        begin, stop = 1008 * H, (1008 + 6 * 288) * H
         whole = bot.Engine(CFG)
-        whole.s["last"] = {s: b[999][4] for s, b in data.items()}
+        whole.s["last"] = {s: b[1007][4] for s, b in data.items()}
         whole.replay(data, {s: bot.signals(CFG["strategies"][CFG["active"]], b) for s, b in data.items()}, begin, stop)
         whole.finish(stop)
         self.assertGreater(len(whole.trades), 5)
@@ -93,15 +93,18 @@ class LiveMatchesBacktest(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     bot.start(CFG, begin)
                 rng, now = random.Random(3), begin
-                while now < stop + 2 * H:
-                    now += rng.choice([600, 4 * H, 5 * H, 30 * H])
+                while now < stop + 6 * H:
+                    now += rng.choice([100, 12 * H, 14 * H, 90 * H])
                     bot.run(CFG, now)
                 dashboard.build()
                 live = dashboard.rows("journal.csv")
                 curve = dashboard.rows("equity.csv")
         key = lambda t: (t["opened"], t["closed"], t["symbol"], round(float(t["exit"]), 6), round(float(t["qty"]), 6))
         self.assertEqual([key(t) for t in live], [key(t) for t in whole.trades])
-        self.assertEqual(len(curve), 721)
+        times = [c["time"] for c in curve]
+        self.assertEqual(times, sorted(set(times)))  # no repeats, in order
+        self.assertLessEqual({bot.iso(begin + 3600 * i) for i in range(1, 144)
+                              if (begin + 3600 * i) % 3600 == 0}, set(times))
         self.assertAlmostEqual(float(curve[-1]["equity"]), whole.equity(), 1)
 
 

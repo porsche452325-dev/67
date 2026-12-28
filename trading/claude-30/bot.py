@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Claude Trades 30 Days: a paper-trading bot. It has no broker connection and cannot use real money.
 
-  python bot.py backtest     compare every strategy on about 2 years of real hourly prices
+  python bot.py backtest     compare every strategy on the last 60 days of real 5-minute prices
   python bot.py run          process every candle closed since the last run
   python bot.py start        begin a new experiment (refuses if one exists)
 
@@ -20,7 +20,8 @@ HERE = Path(__file__).resolve().parent
 STATE, JOURNAL, EQUITY = HERE / "state.json", HERE / "journal.csv", HERE / "equity.csv"
 FIELDS = ("opened,closed,symbol,side,entry,stop,target,exit,qty,point_value,fees,"
           "rules_version,mode,note").split(",")
-HOUR = 3600
+BAR = 300  # seconds in one base candle; longer charts are built from these
+DAYS = 59   # Yahoo keeps 60 days of 5-minute candles
 
 
 def iso(t):
@@ -29,10 +30,10 @@ def iso(t):
 
 # ------------------------------------------------------------------ data
 def fetch(symbol, days, now=None):
-    """Closed hourly candles from Yahoo as [time, open, high, low, close]."""
+    """Closed 5-minute candles from Yahoo as [time, open, high, low, close]."""
     now = now or time.time()
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?"
-           + urllib.parse.urlencode({"range": f"{days}d", "interval": "1h"}))
+           + urllib.parse.urlencode({"range": f"{days}d", "interval": "5m"}))
     for attempt in range(4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -52,15 +53,15 @@ def parse(data, now):
     for row in zip(res["timestamp"], q["open"], q["high"], q["low"], q["close"]):
         t = row[0]
         # Skip gaps, the live quote Yahoo appends, and the candle still forming.
-        if None in row or t % HOUR or t + HOUR > now:
+        if None in row or t % BAR or t + BAR > now:
             continue
         bars.append(list(row))
     return bars
 
 
-def resample(bars, hours):
-    """Group hourly bars into UTC-aligned blocks. A block is stamped with its start."""
-    size, out = hours * HOUR, []
+def resample(bars, minutes):
+    """Group 5-minute bars into UTC-aligned blocks. A block is stamped with its start."""
+    size, out = minutes * 60, []
     for t, o, h, l, c in bars:
         b = t - t % size
         if out and out[-1][0] == b:
@@ -106,11 +107,11 @@ def rsi(closes, n=14):
 # ------------------------------------------------------------- strategies
 # Each returns {time the signal candle CLOSED: signal}. `sl`, `tp` and `trail`
 # are distances in price. Nothing after the closing candle is used.
-def signals(rule, hourly):
-    hours = rule["hours"]
-    bars = resample(hourly, hours)
-    # The newest block may still be forming: hourly data must reach its end.
-    while bars and hourly and bars[-1][0] + hours * HOUR > hourly[-1][0] + HOUR:
+def signals(rule, base):
+    size = rule["minutes"] * 60
+    bars = resample(base, rule["minutes"])
+    # The newest block may still be forming: base candles must reach its end.
+    while bars and bars[-1][0] + size > base[-1][0] + BAR:
         bars.pop()
     if len(bars) < 210:
         return {}
@@ -118,7 +119,7 @@ def signals(rule, hourly):
     out = {}
 
     def add(i, side):
-        out[bars[i][0] + hours * HOUR] = dict(
+        out[bars[i][0] + size] = dict(
             side=side, sl=rule["sl"] * a[i], tp=rule.get("tp", 0) * a[i],
             trail=rule.get("trail", 0) * a[i])
 
@@ -193,7 +194,7 @@ class Engine:
             version=self.cfg["version"])
 
     def step(self, t, bars, sigs):
-        """One hour: fill the last hour's decisions at the open, check exits, then decide."""
+        """One candle: fill the last candle's decisions at the open, check exits, then decide."""
         s = self.s
         day = iso(t)[:10]
         if s["day"] != day:
@@ -202,7 +203,7 @@ class Engine:
             if sym in s["pending"]:
                 sig = s["pending"].pop(sym)
                 s["last"][sym] = o
-                if t - sig["at"] <= 6 * HOUR:  # do not chase an old signal after a market break
+                if t - sig["at"] <= 3600:  # do not chase an old signal after a market break
                     self.enter(sym, t, o, sig)
             p = s["open"].get(sym)
             if p:
@@ -229,10 +230,10 @@ class Engine:
                 self.close(sym, t, s["last"][sym], "drawdown halt")
             s["pending"] = {}
         for sym in bars:
-            sig = sigs.get(sym, {}).get(t + HOUR)
+            sig = sigs.get(sym, {}).get(t + BAR)
             if sig and not s["halted"] and sym not in s["open"]:
-                s["pending"][sym] = dict(sig, at=t + HOUR)
-        self.curve.append((t + HOUR, self.equity()))
+                s["pending"][sym] = dict(sig, at=t + BAR)
+        self.curve.append((t + BAR, self.equity()))
 
     def replay(self, data, sigs, start, end=float("inf")):
         by_time = {}
@@ -265,16 +266,19 @@ def summary(engine, cfg):
 
 def backtest(cfg, data):
     """Judge on the first 60% of the data, then check on the last 40%."""
-    first = max(b[0][0] for b in data.values()) + 40 * 86400  # indicator warm-up
-    last = max(b[-1][0] for b in data.values()) + HOUR
+    first = max(b[0][0] for b in data.values()) + 5 * 86400  # indicator warm-up
+    last = max(b[-1][0] for b in data.values()) + BAR
     split = first + int((last - first) * 0.6)
+    split -= split % BAR
     results = []
     for name, rule in cfg["strategies"].items():
         sigs = {s: signals(rule, b) for s, b in data.items()}
         row = dict(name=name)
-        for part, a, b in (("tune", first, split), ("unseen", split, last)):
+        free = {s: dict(m, cost_pct=0) for s, m in cfg["markets"].items()}
+        for part, a, b, markets in (("tune", first, split, cfg["markets"]), ("unseen", split, last, cfg["markets"]),
+                                    ("unseen_no_costs", split, last, free)):
             # The drawdown halt is off here so every strategy is judged on the whole period.
-            c = dict(cfg, risk=dict(cfg["risk"], max_drawdown_pct=1000))
+            c = dict(cfg, markets=markets, risk=dict(cfg["risk"], max_drawdown_pct=1000))
             e = Engine(c)
             e.replay(data, sigs, a, b)
             e.finish(b)
@@ -299,7 +303,7 @@ def append(path, header, rows):
 def start(cfg, now):
     if STATE.exists():
         raise SystemExit("An experiment is already running (state.json). Its history is never overwritten.")
-    t = int(now) - int(now) % HOUR
+    t = int(now) - int(now) % BAR
     data = {s: fetch(s, 5, now) for s in cfg["markets"]}
     e = Engine(cfg)
     e.s["last"] = {s: b[-1][4] for s, b in data.items()}
@@ -322,29 +326,33 @@ def run(cfg, now):
     if st["next"] >= st["ends"]:
         print("The 30 days are over. See dashboard.html")
         return
-    now -= 20 * 60  # gold prices arrive about 10 minutes late, so wait until each hour is settled
-    data = {s: fetch(s, 180, now) for s in cfg["markets"]}
-    # Stop at the last hour that every market has had time to publish.
-    end = min(st["ends"], int(now) - int(now) % HOUR)
+    now -= 20 * 60  # gold prices arrive about 10 minutes late, so wait until each candle is settled
+    data = {s: fetch(s, DAYS, now) for s in cfg["markets"]}
+    # Stop at the last candle that every market has had time to publish.
+    end = min(st["ends"], int(now) - int(now) % BAR)
     e = Engine(dict(cfg, account=st["account"]), st["engine"])
     sigs = {s: signals(cfg["strategies"][cfg["active"]], b) for s, b in data.items()}
-    # Only step through hours whose crypto candles (24/7) have arrived; the rest wait for the next run.
+    # Only step through time whose crypto candles (24/7) have arrived; the rest wait for the next run.
     always = [b for s, b in data.items() if cfg["markets"][s].get("always_open")]
     if always:
-        end = min(end, min(b[-1][0] for b in always) + HOUR)
+        end = min(end, min(b[-1][0] for b in always) + BAR)
+        if max(b[0][0] for b in always) > st["next"]:
+            raise SystemExit("Stopped for too long: Yahoo no longer has the candles since the last run.")
     if end <= st["next"]:
         print("No new closed candle yet.")
         return
     e.replay(data, sigs, st["next"], end)
     if end >= st["ends"]:
         e.finish(end)
-    closes = {s: {b[0] + HOUR: b[4] for b in bars} for s, bars in data.items()}
+    closes = {s: {b[0] + BAR: b[4] for b in bars} for s, bars in data.items()}
     hold_last, rows = dict(st.get("hold_last") or st["first_prices"]), []
     for i, (t, eq) in enumerate(e.curve):
         hold_last.update({s: c[t] for s, c in closes.items() if t in c})
         hold = st["account"] * sum(hold_last[s] / p for s, p in st["first_prices"].items()) / len(st["first_prices"])
         if i == len(e.curve) - 1:
             eq = e.equity()
+        elif t % 3600:  # one point an hour is enough for the chart
+            continue
         rows.append([iso(t), round(eq, 2), round(hold, 2)])
     append(EQUITY, ["time", "equity", "hold"], rows)
     append(JOURNAL, FIELDS, [[x[k] for k in FIELDS] for x in e.trades])
@@ -359,14 +367,15 @@ def main():
     a = p.parse_args()
     cfg, now = json.loads((HERE / "rules.json").read_text()), time.time()
     if a.command == "backtest":
-        bt = backtest(cfg, {s: fetch(s, 729, now) for s in cfg["markets"]})
+        bt = backtest(cfg, {s: fetch(s, DAYS, now) for s in cfg["markets"]})
         (HERE / "backtest.json").write_text(json.dumps(bt, indent=1) + "\n")
         for part in ("tune", "unseen"):
             print(f"\n{part}: {bt[part][0]} to {bt[part][1]}, buy and hold {bt['hold'][part]:+.1f}%")
             for r in bt["results"]:
                 x = r[part]
                 print(f"  {r['name']:<22}{x['trades']:>5} trades  win {x['win']:5.1f}%  avg {x['avg_r']:+.3f}R"
-                      f"  PF {x['pf']:.2f}  return {x['ret']:+6.1f}%  drawdown {x['dd']:.1f}%")
+                      f"  PF {x['pf']:.2f}  return {x['ret']:+6.1f}%  drawdown {x['dd']:.1f}%"
+                      + (f"  without costs {r['unseen_no_costs']['ret']:+.1f}%" if part == "unseen" else ""))
         return
     (start if a.command == "start" else run)(cfg, now)
     import dashboard

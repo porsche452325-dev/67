@@ -2,7 +2,7 @@ name: Claude Trades 30 Days (paper money)
 
 on:
   schedule:
-    - cron: "25 */4 * * *"
+    - cron: "25 * * * *"
   workflow_dispatch: {}
 
 permissions:

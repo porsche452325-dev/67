@@ -6,13 +6,20 @@ Inspired by Relick's video "I Let Claude Trade for Me for 30 Days" (https://yout
 
 ## Expect this
 
-All 8 strategies were compared on older prices, then checked on newer prices they had not seen. **None made money on the newer prices.** The active one, `breakout_4h` (the rule from `gold-bot`), returned +20.1% on the older part and -1.9% on the newer part. Buy and hold returned -24.8% over that newer part. This is an experiment, not a money maker. Full numbers are in `backtest.json`.
+The bot trades the **15-minute chart** (rules v2; v1 used the 4-hour chart and closed no trades). Both 5 and 15 minutes were tested on the last 60 days, which is all the 5-minute history Yahoo keeps:
 
-`breakout_4h` was made active before the comparison was run, and has the best older result among strategies with at least 30 trades.
+| | Older 32 days | Newer 21 days | Newer, no fees |
+|---|---|---|---|
+| Breakout, 15 min (running) | -4.0% | +1.2% | +6.7% |
+| Breakout, 5 min | -29.6% | -22.8% | -3.4% |
+| Average cross, 15 min | -14.6% | -19.5% | -5.6% |
+| Average cross, 5 min | -33.7% | -33.4% | +3.3% |
+
+**None of the 8 strategies made money in both parts**, so there is no evidence of an edge. Every 5-minute strategy lost in both parts: moves are small next to the fees. Earlier tests in `gold-bot` on 9 years of gold also found that most 15-minute rules lost money. `breakout_15m` was picked before the test was run, not because it won. Full numbers are in `backtest.json`.
 
 ## How it runs
 
-`.github/workflows/claude-30.yml` runs the bot every 4 hours **once this is merged into `main`**. If a run is late or missed, the next one works through every candle in between, so nothing is lost. Each run commits the updated files.
+`.github/workflows/claude-30.yml` runs the bot every hour **once this is merged into `main`**. If a run is late or missed, the next one works through every candle in between, so nothing is lost, as long as it runs at least once every 50 days. Each run commits the updated files.
 
 ```
 python bot.py run         # catch up to now
@@ -33,6 +40,7 @@ Ask Claude: `/claude-trades-30-days review`. To change strategy, edit `rules.jso
 
 ## Limits
 
-- Fills are simulated: next candle's open, 0.15% cost per side for crypto and 0.02% for gold.
+- Paper results are updated hourly, not the second a trade happens, so this is not a live signal service.
+- Fills are simulated: next 5-minute candle's open, 0.15% cost per side for crypto and 0.02% for gold.
 - Gold uses the futures price (GC=F), which can jump when the contract rolls over.
 - If a candle touches both the stop and the target, the stop is counted.

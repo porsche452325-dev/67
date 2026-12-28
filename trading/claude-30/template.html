@@ -26,7 +26,7 @@ th:first-child,td:first-child{text-align:left}.empty{padding:18px;background:var
 <h2>Every closed trade</h2><p class="sub">Winners and losers, newest first. 1R is the amount risked on the trade.</p><div id="trades"></div>
 <h2>How the strategies did on past prices</h2><p id="btnote"></p><div id="bt"></div>
 <h2>The rules</h2><p id="rules"></p>
-<p class="sub">Paper money only. Prices come from Yahoo Finance hourly candles, with trading costs included. This is an experiment, not investment advice.</p>
+<p class="sub">Paper money only. Prices come from Yahoo Finance 5-minute candles, with trading costs included. This is an experiment, not investment advice.</p>
 </main><script>
 const D=__DATA__,$=i=>document.getElementById(i),S=D.state,A=S.account,C=D.cfg,R=C.risk;
 const money=(v,d=2)=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -51,13 +51,13 @@ const table=(h,r)=>'<div class="scroll"><table><tr>'+h.map(x=>`<th>${x}</th>`).j
 const row=(c,k='')=>`<tr class="${k}">`+c.map(x=>`<td>${x}</td>`).join('')+'</tr>',sg=(v,s)=>`<span class="${cls(v)}">${s}</span>`;
 const px=v=>(+v).toLocaleString('en-US',{maximumFractionDigits:2});
 const O=Object.entries(S.engine.open);
-$('open').innerHTML=O.length?table(['Market','Side','Entry','Now','Stop','Profit'],O.map(([s,p])=>{const n=S.engine.last[s],g=(n-p.entry)*p.dir*p.qty-p.fee;return row([name(s),p.dir>0?'Buy':'Sell',px(p.entry),px(n),px(p.stop),sg(g,money(g))])})):'<div class="empty">Nothing open. The bot waits until a 4-hour candle closes above its last 55 highs in an uptrend.</div>';
-if(C.active!='breakout_4h'&&!O.length)$('open').innerHTML='<div class="empty">Nothing open. The bot is waiting for its rules to match.</div>';
+$('open').innerHTML=O.length?table(['Market','Side','Entry','Now','Stop','Profit'],O.map(([s,p])=>{const n=S.engine.last[s],g=(n-p.entry)*p.dir*p.qty-p.fee;return row([name(s),p.dir>0?'Buy':'Sell',px(p.entry),px(n),px(p.stop),sg(g,money(g))])})):'<div class="empty">Nothing open. The bot waits until a 15-minute candle closes above its last 55 highs in an uptrend.</div>';
+if(C.active!='breakout_15m'&&!O.length)$('open').innerHTML='<div class="empty">Nothing open. The bot is waiting for its rules to match.</div>';
 $('trades').innerHTML=T.length?table(['Market','Side','Opened','Closed','Entry','Exit','Why it closed','Profit','R','Rules'],[...T].reverse().map(t=>row([name(t.symbol),t.side=='long'?'Buy':'Sell',when(t.opened),when(t.closed),px(t.entry),px(t.exit),t.note,sg(t.p,money(t.p)),t.r.toFixed(2),t.rules_version]))):'<div class="empty">No closed trades yet.</div>';
-const B=D.backtest;if(B){const alive=B.results.filter(r=>r.unseen.ret>0).length;
-$('btnote').textContent=`Each strategy was compared on older prices (${B.tune[0].slice(0,10)} to ${B.unseen[0].slice(0,10)}), then checked on newer prices it had not seen. `+(alive?`${alive} of ${B.results.length} made money on the newer prices.`:`None of the ${B.results.length} made money on the newer prices, so do not expect a profit.`)+` Buying and holding returned ${pct(B.hold.unseen)} over that newer period. The bold row is the one running now.`;
-const nm=s=>s.replace('ema_cross','Average cross').replace('rsi_dip','RSI dip').replace('breakout','Breakout').replace('_1h',', 1 hour').replace('_4h',', 4 hour').replace('_two_way',', buy and sell');
-$('bt').innerHTML=table(['Strategy','Newer return','Older return','Newer trades','Newer win rate','Newer biggest drop'],B.results.map(r=>row([nm(r.name),sg(r.unseen.ret,pct(r.unseen.ret)),sg(r.tune.ret,pct(r.tune.ret)),r.unseen.trades,r.unseen.win.toFixed(0)+'%',r.unseen.dd.toFixed(1)+'%'],r.name==C.active?'active':'')))}
+const B=D.backtest;if(B){const both=B.results.filter(r=>r.unseen.ret>0&&r.tune.ret>0).length,n=B.results.length;
+$('btnote').textContent=`Each strategy was compared on older prices (${B.tune[0].slice(0,10)} to ${B.unseen[0].slice(0,10)}), then checked on newer prices up to ${B.unseen[1].slice(0,10)}. `+(both?`${both} of ${n} made money in both parts.`:`None of the ${n} made money in both parts, so do not expect a profit.`)+` The "no fees" column shows how much trading costs take away. Buying and holding returned ${pct(B.hold.unseen)} on the newer prices. The bold row is the one running now.`;
+const nm=s=>s.replace('ema_cross','Average cross').replace('rsi_dip','RSI dip').replace('breakout','Breakout').replace('_15m',', 15 min').replace('_5m',', 5 min').replace('_two_way',', buy and sell');
+$('bt').innerHTML=table(['Strategy','Newer return','Newer, no fees','Older return','Newer trades','Newer win rate','Newer biggest drop'],B.results.map(r=>row([nm(r.name),sg(r.unseen.ret,pct(r.unseen.ret)),pct(r.unseen_no_costs.ret),sg(r.tune.ret,pct(r.tune.ret)),r.unseen.trades,r.unseen.win.toFixed(0)+'%',r.unseen.dd.toFixed(1)+'%'],r.name==C.active?'active':'')))}
 $('rules').textContent=`Rules ${C.version}. Risk ${R.risk_pct}% of the account per trade, at most ${R.max_open} trades open, no borrowing. No new trades for the day after losing ${R.daily_loss_pct}%. Everything stops if the account falls ${R.max_drawdown_pct}% from its best point.`;
 function draw(){const s=$('chart'),W=s.clientWidth,H=260,l=58,r=12,t=14,b=26,all=E.flatMap(e=>[e.bot,e.hold]);
 let lo=Math.min(...all),hi=Math.max(...all);const pad=Math.max((hi-lo)*.12,A*.005);lo-=pad;hi+=pad;
