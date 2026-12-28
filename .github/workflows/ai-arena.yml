@@ -1,0 +1,40 @@
+name: AI Money Fight (24/7)
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes, all day, every day
+  workflow_dispatch: {}       # "Run workflow" button for a manual tick
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-arena
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run one arena tick
+        working-directory: ai-arena
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python arena.py
+      - name: Save results
+        run: |
+          git config user.name "ai-arena-bot"
+          git config user.email "ai-arena-bot@users.noreply.github.com"
+          git add ai-arena/state.json ai-arena/history.csv ai-arena/LEADERBOARD.md
+          git diff --cached --quiet && exit 0
+          git commit -m "arena tick $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
