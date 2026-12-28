@@ -131,11 +131,15 @@ def signals(rule, base):
             elif f[i] < m[i] and f[i - 1] >= m[i - 1] and rule.get("short"):
                 add(i, "short")
     elif rule["type"] == "rsi_dip":
-        r = rsi(c)
+        r, trend = rsi(c), rule.get("trend", True)
         for i in range(200, len(bars)):
-            if r[i] < 30 <= r[i - 1] and c[i] > slow[i]:
+            if rule.get("confirm"):  # wait for RSI to come back out of the extreme zone
+                low, high = r[i - 1] < 30 <= r[i], r[i - 1] > 70 >= r[i]
+            else:
+                low, high = r[i] < 30 <= r[i - 1], r[i] > 70 >= r[i - 1]
+            if low and (c[i] > slow[i] or not trend):
                 add(i, "long")
-            elif r[i] > 70 >= r[i - 1] and c[i] < slow[i] and rule.get("short"):
+            elif high and rule.get("short") and (c[i] < slow[i] or not trend):
                 add(i, "short")
     elif rule["type"] == "breakout":
         n = rule["n"]

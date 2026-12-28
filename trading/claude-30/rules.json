@@ -1,6 +1,6 @@
 {
- "version": "v2",
- "active": "breakout_15m",
+ "version": "v3",
+ "active": "rsi_back_15m",
  "days": 30,
  "account": 10000,
  "risk": {
@@ -88,6 +88,23 @@
    "sl": 2,
    "trail": 3,
    "short": true
+  },
+  "rsi_back_15m": {
+   "type": "rsi_dip",
+   "minutes": 15,
+   "sl": 2,
+   "tp": 3,
+   "short": true,
+   "confirm": true
+  },
+  "rsi_back_15m_no_trend": {
+   "type": "rsi_dip",
+   "minutes": 15,
+   "sl": 2,
+   "tp": 3,
+   "short": true,
+   "confirm": true,
+   "trend": false
   }
  }
 }

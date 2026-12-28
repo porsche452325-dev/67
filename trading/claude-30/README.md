@@ -6,16 +6,22 @@ Inspired by Relick's video "I Let Claude Trade for Me for 30 Days" (https://yout
 
 ## Expect this
 
-The bot trades the **15-minute chart** (rules v2; v1 used the 4-hour chart and closed no trades). Both 5 and 15 minutes were tested on the last 60 days, which is all the 5-minute history Yahoo keeps:
+The bot trades **RSI on the 15-minute chart** (rules v3; v1 and v2 were breakouts and closed no trades):
+
+- **Buy** when RSI(14) climbs back above 30 and price is above the 200 EMA. **Sell short** when RSI falls back below 70 and price is below it.
+- **Stop** 2 x ATR, **target** 3 x ATR.
+
+Tested on the last 60 days, which is all the 5-minute history Yahoo keeps:
 
 | | Older 32 days | Newer 21 days | Newer, no fees |
 |---|---|---|---|
-| Breakout, 15 min (running) | -4.0% | +1.2% | +6.7% |
-| Breakout, 5 min | -29.6% | -22.8% | -3.4% |
-| Average cross, 15 min | -14.6% | -19.5% | -5.6% |
-| Average cross, 5 min | -33.7% | -33.4% | +3.3% |
+| RSI returns, 15 min (running) | -6.1% | -0.1% | +3.9% |
+| RSI returns, 15 min, no trend filter | -23.4% | -3.6% | +11.0% |
+| RSI enters extreme, 15 min | -6.1% | -0.1% | +2.7% |
+| RSI enters extreme, 5 min | -8.4% | -9.2% | -2.4% |
+| Breakout, 15 min (v2) | -4.1% | +1.2% | +6.7% |
 
-**None of the 8 strategies made money in both parts**, so there is no evidence of an edge. Every 5-minute strategy lost in both parts: moves are small next to the fees. Earlier tests in `gold-bot` on 9 years of gold also found that most 15-minute rules lost money. `breakout_15m` was picked before the test was run, not because it won. Full numbers are in `backtest.json`.
+**None of the 10 strategies made money in both parts**, so there is no evidence of an edge. The running version was chosen before its test was run. The newer prices have now been used to check 10 strategies, so they are no longer truly unseen. Full numbers are in `backtest.json`.
 
 ## How it runs
 
