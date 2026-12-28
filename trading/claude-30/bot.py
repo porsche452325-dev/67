@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Claude Trades 30 Days: a paper-trading bot. It has no broker connection and cannot use real money.
+"""Claude Trading Bot: a paper-trading bot. It has no broker connection and cannot use real money.
 
-  python bot.py backtest     compare every strategy on the last 60 days of real 5-minute prices
   python bot.py run          process every candle closed since the last run
   python bot.py start        begin a new experiment (refuses if one exists)
 
-Standard library only. The backtest and the paper account share the Engine class.
+Standard library only. The strategy contest (research.py) and the paper account share the Engine class.
 """
 import argparse
 import csv
@@ -20,8 +19,17 @@ HERE = Path(__file__).resolve().parent
 STATE, JOURNAL, EQUITY = HERE / "state.json", HERE / "journal.csv", HERE / "equity.csv"
 FIELDS = ("opened,closed,symbol,side,entry,stop,target,exit,qty,point_value,fees,"
           "rules_version,mode,note").split(",")
-BAR = 300  # seconds in one base candle; longer charts are built from these
-DAYS = 59   # Yahoo keeps 60 days of 5-minute candles
+DAY = 86400
+# chart minutes: (Yahoo interval, seconds per candle, days of history; None means since 2015)
+CHARTS = {5: ("5m", 300, 59), 15: ("5m", 300, 59), 60: ("1h", 3600, 729), 240: ("1h", 3600, 729), 1440: ("1d", DAY, None)}
+INTERVAL, BAR, DAYS, MAX_WAIT = "1d", DAY, None, 4 * DAY
+
+
+def use_chart(minutes):
+    """Set the candle feed. MAX_WAIT is how long a decision stays valid while a market is closed."""
+    global INTERVAL, BAR, DAYS, MAX_WAIT
+    INTERVAL, BAR, DAYS = CHARTS[minutes]
+    MAX_WAIT = 4 * DAY if BAR == DAY else 3600
 
 
 def iso(t):
@@ -29,11 +37,12 @@ def iso(t):
 
 
 # ------------------------------------------------------------------ data
-def fetch(symbol, days, now=None):
-    """Closed 5-minute candles from Yahoo as [time, open, high, low, close]."""
+def fetch(symbol, now=None):
+    """Closed candles from Yahoo as [time, open, high, low, close]."""
     now = now or time.time()
+    span = {"range": f"{DAYS}d"} if DAYS else {"period1": 1420070400, "period2": int(now)}
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?"
-           + urllib.parse.urlencode({"range": f"{days}d", "interval": "5m"}))
+           + urllib.parse.urlencode({**span, "interval": INTERVAL}))
     for attempt in range(4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -48,19 +57,19 @@ def fetch(symbol, days, now=None):
 
 def parse(data, now):
     res = data["chart"]["result"][0]
-    q = res["indicators"]["quote"][0]
-    bars = []
-    for row in zip(res["timestamp"], q["open"], q["high"], q["low"], q["close"]):
-        t = row[0]
-        # Skip gaps, the live quote Yahoo appends, and the candle still forming.
-        if None in row or t % BAR or t + BAR > now:
+    q, out = res["indicators"]["quote"][0], {}
+    for t, o, h, l, c in zip(res["timestamp"], q["open"], q["high"], q["low"], q["close"]):
+        # Skip gaps and, on short charts, the live quote Yahoo appends off the grid.
+        if None in (o, h, l, c) or (BAR < DAY and t % BAR):
             continue
-        bars.append(list(row))
-    return bars
+        t -= t % BAR  # daily candles are stamped with the exchange's own opening time
+        if t + BAR <= now:  # never the candle still forming
+            out[t] = [t, o, max(o, h, l, c), min(o, h, l, c), c]
+    return [out[t] for t in sorted(out)]
 
 
 def resample(bars, minutes):
-    """Group 5-minute bars into UTC-aligned blocks. A block is stamped with its start."""
+    """Group base candles into UTC-aligned blocks. A block is stamped with its start."""
     size, out = minutes * 60, []
     for t, o, h, l, c in bars:
         b = t - t % size
@@ -104,6 +113,70 @@ def rsi(closes, n=14):
     return [None if u is None else 100 - 100 / (1 + u / w) if w else 100 for u, w in zip(up, dn)]
 
 
+def macd(closes):
+    """MACD 12/26/9 as (line, signal line)."""
+    line = [None if b is None else a - b for a, b in zip(ema(closes, 12), ema(closes, 26))]
+    start = next((i for i, v in enumerate(line) if v is not None), len(line))
+    return line, [None] * start + ema(line[start:], 9)
+
+
+def stochastic(bars, n=14, smooth=3):
+    """Slow stochastic 14/3/3 as (%K, %D)."""
+    raw = []
+    for i, b in enumerate(bars):
+        window = bars[max(0, i - n + 1):i + 1]
+        hi, lo = max(x[2] for x in window), min(x[3] for x in window)
+        raw.append(100 * (b[4] - lo) / (hi - lo) if hi > lo else 50)
+
+    def average(v):
+        return [sum(v[max(0, i - smooth + 1):i + 1]) / len(v[max(0, i - smooth + 1):i + 1]) for i in range(len(v))]
+    k = average(raw)
+    return k, average(k)
+
+
+def swings(bars, a, size=3):
+    """For every candle, the swing points visible at that moment, oldest first, as (is_high, price).
+
+    A swing is confirmed once price reverses by `size` x ATR. The last item is the newest,
+    still unconfirmed extreme. Only past candles are used, so counts never repaint.
+    """
+    out, done, up = [], [], None
+    hi, lo = bars[0][2], bars[0][3]
+    for b, w in zip(bars, a):
+        hi, lo = max(hi, b[2]), min(lo, b[3])
+        if w is not None:
+            if up is not False and hi - b[4] >= size * w:
+                done.append((True, hi))
+                up, lo = False, b[3]
+            elif up is not True and b[4] - lo >= size * w:
+                done.append((False, lo))
+                up, hi = True, b[2]
+        out.append(done[-6:] + ([] if up is None else [(up, hi if up else lo)]))
+    return out
+
+
+def elliott(points, side):
+    """Return 3 or 5 if a pullback has just set up that wave in the direction of `side`, else None.
+
+    Rules: wave 2 stays beyond the start of wave 1, wave 3 is at least as long as wave 1
+    (so it is never the shortest), and wave 4 does not overlap wave 1.
+    Pullback depth: 38.2-78.6% for wave 2 and 23.6-50% for wave 4.
+    """
+    d = 1 if side == "long" else -1
+    if points and points[-1][0] == (d > 0):  # the bounce has started: the pullback is the swing before
+        points = points[:-1]
+    p = [price * d for _, price in points]  # flip shorts so one set of rules covers both
+    if len(p) >= 5:
+        w0, w1, w2, w3, w4 = p[-5:]
+        if w2 > w0 and w3 > w1 and w3 - w2 >= w1 - w0 and w4 > w1 and .236 <= (w3 - w4) / (w3 - w2) <= .5:
+            return 5
+    if len(p) >= 3:
+        w0, w1, w2 = p[-3:]
+        if w1 > w0 and .382 <= (w1 - w2) / (w1 - w0) <= .786:
+            return 3
+    return None
+
+
 # ------------------------------------------------------------- strategies
 # Each returns {time the signal candle CLOSED: signal}. `sl`, `tp` and `trail`
 # are distances in price. Nothing after the closing candle is used.
@@ -118,10 +191,10 @@ def signals(rule, base):
     c, a, slow = [b[4] for b in bars], atr(bars), ema([b[4] for b in bars], 200)
     out = {}
 
-    def add(i, side):
+    def add(i, side, tag=""):
         out[bars[i][0] + size] = dict(
             side=side, sl=rule["sl"] * a[i], tp=rule.get("tp", 0) * a[i],
-            trail=rule.get("trail", 0) * a[i])
+            trail=rule.get("trail", 0) * a[i], tag=tag)
 
     if rule["type"] == "ema_cross":
         f, m = ema(c, 9), ema(c, 21)
@@ -141,6 +214,24 @@ def signals(rule, base):
                 add(i, "long")
             elif high and rule.get("short") and (c[i] < slow[i] or not trend):
                 add(i, "short")
+    elif rule["type"] == "combo":
+        # Trigger: MACD crosses its signal line. The other tools must already agree.
+        r, (k, d), (m, sig), points = rsi(c), stochastic(bars), macd(c), swings(bars, a)
+        for i in range(200, len(bars)):
+            recent = range(i - 9, i + 1)
+            if m[i] > sig[i] and m[i - 1] <= sig[i - 1]:
+                side = "long"
+                ok = (c[i] > slow[i] and min(r[j] for j in recent) < 40 < r[i]
+                      and any(k[j] > d[j] and k[j - 1] <= d[j - 1] and k[j - 1] < 20 for j in recent))
+            elif m[i] < sig[i] and m[i - 1] >= sig[i - 1] and rule.get("short"):
+                side = "short"
+                ok = (c[i] < slow[i] and max(r[j] for j in recent) > 60 > r[i]
+                      and any(k[j] < d[j] and k[j - 1] >= d[j - 1] and k[j - 1] > 80 for j in recent))
+            else:
+                continue
+            wave = elliott(points[i], side) if ok and rule.get("elliott") else None
+            if ok and (wave or not rule.get("elliott")):
+                add(i, side, f"wave {wave}" if wave else "")
     elif rule["type"] == "breakout":
         n = rule["n"]
         for i in range(200, len(bars)):
@@ -174,7 +265,8 @@ class Engine:
         self.trades.append(dict(
             opened=p["opened"], closed=iso(t), symbol=sym, side="long" if p["dir"] > 0 else "short",
             entry=p["entry"], stop=p["first_stop"], target=p["target"] or "", exit=price, qty=p["qty"],
-            point_value=1, fees=p["fee"] + cost, rules_version=p["version"], mode="paper", note=why))
+            point_value=1, fees=p["fee"] + cost, rules_version=p["version"], mode="paper",
+            note=why + (f" ({p['tag']})" if p.get("tag") else "")))
 
     def enter(self, sym, t, price, sig):
         s, risk = self.s, self.cfg["risk"]
@@ -195,7 +287,7 @@ class Engine:
         s["open"][sym] = dict(
             dir=d, entry=price, qty=qty, fee=fee, opened=iso(t), stop=stop, first_stop=stop,
             target=price + d * sig["tp"] if sig["tp"] else None, trail=sig["trail"], best=price,
-            version=self.cfg["version"])
+            tag=sig.get("tag", ""), version=self.cfg["version"])
 
     def step(self, t, bars, sigs):
         """One candle: fill the last candle's decisions at the open, check exits, then decide."""
@@ -207,7 +299,7 @@ class Engine:
             if sym in s["pending"]:
                 sig = s["pending"].pop(sym)
                 s["last"][sym] = o
-                if t - sig["at"] <= 3600:  # do not chase an old signal after a market break
+                if t - sig["at"] <= MAX_WAIT:  # do not chase an old signal after a market break
                     self.enter(sym, t, o, sig)
             p = s["open"].get(sym)
             if p:
@@ -268,33 +360,6 @@ def summary(engine, cfg):
                 ret=100 * (engine.equity() / cfg["account"] - 1), dd=engine.s["max_dd"])
 
 
-def backtest(cfg, data):
-    """Judge on the first 60% of the data, then check on the last 40%."""
-    first = max(b[0][0] for b in data.values()) + 5 * 86400  # indicator warm-up
-    last = max(b[-1][0] for b in data.values()) + BAR
-    split = first + int((last - first) * 0.6)
-    split -= split % BAR
-    results = []
-    for name, rule in cfg["strategies"].items():
-        sigs = {s: signals(rule, b) for s, b in data.items()}
-        row = dict(name=name)
-        free = {s: dict(m, cost_pct=0) for s, m in cfg["markets"].items()}
-        for part, a, b, markets in (("tune", first, split, cfg["markets"]), ("unseen", split, last, cfg["markets"]),
-                                    ("unseen_no_costs", split, last, free)):
-            # The drawdown halt is off here so every strategy is judged on the whole period.
-            c = dict(cfg, markets=markets, risk=dict(cfg["risk"], max_drawdown_pct=1000))
-            e = Engine(c)
-            e.replay(data, sigs, a, b)
-            e.finish(b)
-            row[part] = summary(e, c)
-        results.append(row)
-    results.sort(key=lambda r: -r["tune"]["avg_r"])
-    hold = {part: sum(100 * (next(x for x in reversed(b) if x[0] < z)[4]
-                             / next(x for x in b if x[0] >= a)[1] - 1) for b in data.values()) / len(data)
-            for part, a, z in (("tune", first, split), ("unseen", split, last))}
-    return dict(tune=[iso(first), iso(split)], unseen=[iso(split), iso(last)], hold=hold, results=results)
-
-
 def append(path, header, rows):
     new = not path.exists()
     with open(path, "a", newline="") as f:
@@ -308,13 +373,13 @@ def start(cfg, now):
     if STATE.exists():
         raise SystemExit("An experiment is already running (state.json). Its history is never overwritten.")
     t = int(now) - int(now) % BAR
-    data = {s: fetch(s, 5, now) for s in cfg["markets"]}
+    data = {s: fetch(s, now) for s in cfg["markets"]}
     e = Engine(cfg)
     e.s["last"] = {s: b[-1][4] for s, b in data.items()}
     save(dict(started=t, ends=t + cfg["days"] * 86400, next=t, first_prices=dict(e.s["last"]),
               first_version=cfg["version"], account=cfg["account"], engine=e.s))
     append(EQUITY, ["time", "equity", "hold"], [[iso(t), cfg["account"], cfg["account"]]])
-    print(f"Started {iso(t)} with ${cfg['account']:,} of paper money, strategy {cfg['active']}")
+    print(f"Started {iso(t)} with ${cfg['account']:,} of paper money, strategy: {cfg['strategy']['name']}")
 
 
 def save(state):
@@ -328,14 +393,14 @@ def run(cfg, now):
         raise SystemExit("Nothing to run yet. Use: python bot.py start")
     st = json.loads(STATE.read_text())
     if st["next"] >= st["ends"]:
-        print("The 30 days are over. See dashboard.html")
+        print("The experiment is over. See dashboard.html")
         return
     now -= 20 * 60  # gold prices arrive about 10 minutes late, so wait until each candle is settled
-    data = {s: fetch(s, DAYS, now) for s in cfg["markets"]}
+    data = {s: fetch(s, now) for s in cfg["markets"]}
     # Stop at the last candle that every market has had time to publish.
     end = min(st["ends"], int(now) - int(now) % BAR)
     e = Engine(dict(cfg, account=st["account"]), st["engine"])
-    sigs = {s: signals(cfg["strategies"][cfg["active"]], b) for s, b in data.items()}
+    sigs = {s: signals(cfg["strategy"], b) for s, b in data.items()}
     # Only step through time whose crypto candles (24/7) have arrived; the rest wait for the next run.
     always = [b for s, b in data.items() if cfg["markets"][s].get("always_open")]
     if always:
@@ -367,20 +432,10 @@ def run(cfg, now):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("backtest", "start", "run"))
+    p.add_argument("command", choices=("start", "run"))
     a = p.parse_args()
     cfg, now = json.loads((HERE / "rules.json").read_text()), time.time()
-    if a.command == "backtest":
-        bt = backtest(cfg, {s: fetch(s, DAYS, now) for s in cfg["markets"]})
-        (HERE / "backtest.json").write_text(json.dumps(bt, indent=1) + "\n")
-        for part in ("tune", "unseen"):
-            print(f"\n{part}: {bt[part][0]} to {bt[part][1]}, buy and hold {bt['hold'][part]:+.1f}%")
-            for r in bt["results"]:
-                x = r[part]
-                print(f"  {r['name']:<22}{x['trades']:>5} trades  win {x['win']:5.1f}%  avg {x['avg_r']:+.3f}R"
-                      f"  PF {x['pf']:.2f}  return {x['ret']:+6.1f}%  drawdown {x['dd']:.1f}%"
-                      + (f"  without costs {r['unseen_no_costs']['ret']:+.1f}%" if part == "unseen" else ""))
-        return
+    use_chart(cfg["strategy"]["minutes"])
     (start if a.command == "start" else run)(cfg, now)
     import dashboard
     dashboard.build()

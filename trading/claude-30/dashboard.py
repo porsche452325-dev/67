@@ -30,10 +30,10 @@ def luck_range(version):
 
 def build():
     cfg = json.loads((HERE / "rules.json").read_text())
-    bt = HERE / "backtest.json"
+    contest = HERE / "research.json"
     data = dict(cfg=cfg, state=json.loads((HERE / "state.json").read_text()),
                 equity=rows("equity.csv"), trades=rows("journal.csv"),
-                luck=luck_range(cfg["version"]), backtest=json.loads(bt.read_text()) if bt.exists() else None)
+                luck=luck_range(cfg["version"]), contest=json.loads(contest.read_text()) if contest.exists() else None)
     blob = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
     html = (HERE / "template.html").read_text().replace("__DATA__", blob)
     (HERE / "dashboard.html").write_text(html)

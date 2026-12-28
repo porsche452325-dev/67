@@ -1,52 +1,65 @@
-# Claude Trades 30 Days
+# Claude Trading Bot
 
-A bot that trades Bitcoin, Ethereum, Solana and gold by itself for 30 days with $10,000 of **paper money**, logs every trade, and shows whether the result beats buy and hold and whether it could be luck. It has no broker connection.
+A bot that trades Bitcoin, Ethereum, Solana and gold by itself with $10,000 of **paper money**, logs every trade, and shows whether it beats buy and hold and whether the result could be luck. It has no broker connection.
 
-Inspired by Relick's video "I Let Claude Trade for Me for 30 Days" (https://youtu.be/gliGJxErts4). Only the video's outline was available, so the strategies here are not his.
+Inspired by Relick's video "I Let Claude Trade for Me for 30 Days" (https://youtu.be/gliGJxErts4). Only the video's outline was available, so the strategy is not his.
 
-## Expect this
+## The strategy (rules v5)
 
-The bot trades **RSI on the 15-minute chart** (rules v3; v1 and v2 were breakouts and closed no trades):
+Daily chart, buy only:
 
-- **Buy** when RSI(14) climbs back above 30 and price is above the 200 EMA. **Sell short** when RSI falls back below 70 and price is below it.
-- **Stop** 2 x ATR, **target** 3 x ATR.
+- **Buy** at the next open when a day closes above the highest price of the previous 20 days, and above the 200-day EMA
+- **Stop** 2 x ATR below entry, then trailing 3 x ATR below the highest price since entry. It only moves up.
+- **No target**, so winners can run. Risk is 0.5% of the account per trade, with no borrowing.
 
-Tested on the last 60 days, which is all the 5-minute history Yahoo keeps:
+## Why this one
 
-| | Older 32 days | Newer 21 days | Newer, no fees |
-|---|---|---|---|
-| RSI returns, 15 min (running) | -6.1% | -0.1% | +3.9% |
-| RSI returns, 15 min, no trend filter | -23.4% | -3.6% | +11.0% |
-| RSI enters extreme, 15 min | -6.1% | -0.1% | +2.7% |
-| RSI enters extreme, 5 min | -8.4% | -9.2% | -2.4% |
-| Breakout, 15 min (v2) | -4.1% | +1.2% | +6.7% |
+`research.py` ran 8 strategies (moving averages, RSI, breakouts, RSI + Stochastic + MACD + EMA, and the same with Elliott Wave) on 5 chart sizes, 40 versions in all. The rule was fixed first: rank by average result divided by its uncertainty on the older 60% of prices, with 30+ trades, then check the winner on the newer 40%.
 
-**None of the 10 strategies made money in both parts**, so there is no evidence of an edge. The running version was chosen before its test was run. The newer prices have now been used to check 10 strategies, so they are no longer truly unseen. Full numbers are in `backtest.json`.
+| Daily chart, 20-day breakout | Older (2015-07 to 2022-05) | Newer (2022-05 to 2026-12) |
+|---|---|---|
+| Return | +58.6% | +22.4% |
+| Trades | 125 | 85 |
+| Won | 54% | 42% |
+| Average per trade | +0.75R | +0.49R |
+| Biggest drop | 3.7% | 3.9% |
+
+No 5 or 15-minute version made money in both parts, and the 5-minute ones all lost heavily to fees.
+
+`stress.py` then tried to break it:
+
+- **Fees x4:** still +16.8% on the newer part
+- **Other settings** (window 10 to 40 days, trail 2 to 4 ATR): all 7 made money in both parts
+- **Single years:** 9 of 11 made money; 2018 and 2022 lost about 1%
+- **6 other coins:** +30.9% older, +7.5% newer
+- **10 other markets** (stocks, bonds, metals, oil, corn, currencies): +15.3% older, +0.8% newer
+
+## Read this before trusting it
+
+- **The real edge is probably smaller than the table.** Bitcoin, Ethereum and Solana are known winners, and results on markets chosen without that hindsight were much weaker.
+- **It makes less than buy and hold in strong markets.** Over the newer part, holding all four returned about +39%, with far bigger drops along the way.
+- **It is slow.** Expect 1 or 2 trades a month and losing streaks. 30 days cannot prove anything, so the experiment runs for a year.
+- Past results do not promise future profit.
 
 ## How it runs
 
-`.github/workflows/claude-30.yml` runs the bot every hour **once this is merged into `main`**. If a run is late or missed, the next one works through every candle in between, so nothing is lost, as long as it runs at least once every 50 days. Each run commits the updated files.
+`.github/workflows/claude-30.yml` runs it once a day at 07:35 Bangkok time **once this is merged into `main`**, then commits the results. Missed runs catch up.
 
 ```
 python bot.py run         # catch up to now
-python bot.py backtest    # compare the strategies again
+python research.py        # run the contest again
+python stress.py          # run the stress tests again
 python -m unittest test_bot
 ```
 
-## Files
-
 - `dashboard.html`: open this to see everything
-- `rules.json`: strategy, markets and risk limits
+- `rules.json`: strategy, markets and risk limits. Raise `version` when you change it.
 - `journal.csv`, `equity.csv`, `state.json`: written by the bot, do not edit
-- `backtest.json`: the strategy comparison
 
-## Improving it
-
-Ask Claude: `/claude-trades-30-days review`. To change strategy, edit `rules.json`, changing one thing and raising `version` (`v1` to `v2`) so results are never mixed. Open trades keep the version they started with.
+Ask Claude for a review with `/claude-trades-30-days review`.
 
 ## Limits
 
-- Paper results are updated hourly, not the second a trade happens, so this is not a live signal service.
-- Fills are simulated: next 5-minute candle's open, 0.15% cost per side for crypto and 0.02% for gold.
+- Fills are simulated at the next daily open, with costs of 0.15% per side for crypto and 0.02% for gold.
 - Gold uses the futures price (GC=F), which can jump when the contract rolls over.
-- If a candle touches both the stop and the target, the stop is counted.
+- Rules v1 to v4 were replaced within the first hour and made no trades.

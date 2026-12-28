@@ -9,8 +9,9 @@ from unittest import mock
 import bot
 import dashboard
 
-H = bot.BAR
-CFG = dict(json.loads((bot.HERE / "rules.json").read_text()), days=24)
+CFG = json.loads((bot.HERE / "rules.json").read_text())
+COMBO = dict(name="combo", minutes=15, type="combo", sl=2, tp=3, short=True)
+H = 300
 
 
 def cfg(**risk):
@@ -30,6 +31,9 @@ def market(seed, n):
 
 
 class Fills(unittest.TestCase):
+    def setUp(self):
+        bot.use_chart(5)
+
     def trade(self, bars, side="long", tp=20, trail=0, **risk):
         e = bot.Engine(cfg(**risk))
         e.step(0, {"X": [0, 100, 100, 100, 100]}, {"X": {H: dict(side=side, sl=10, tp=tp, trail=trail)}})
@@ -69,6 +73,9 @@ class Fills(unittest.TestCase):
 
 
 class RsiSignals(unittest.TestCase):
+    def setUp(self):
+        bot.use_chart(5)
+
     def test_waits_for_rsi_to_cross_back(self):
         bars = market(5, 6000)
         rule = dict(type="rsi_dip", minutes=15, sl=2, tp=3, short=True, confirm=True, trend=False)
@@ -86,44 +93,97 @@ class RsiSignals(unittest.TestCase):
         self.assertLessEqual(set(filtered), set(sigs))
 
 
+class ElliottWaves(unittest.TestCase):
+    def setUp(self):
+        bot.use_chart(5)
+
+    def points(self, *prices, first_high=False):
+        return [(bool(i % 2) != first_high, p) for i, p in enumerate(prices)]
+
+    def test_counts(self):
+        cases = {(100, 110, 105): 3,                 # wave 2 pulls back half
+                 (100, 110, 99): None,               # wave 2 below the start of wave 1
+                 (100, 110, 109): None,              # too shallow to be a wave 2
+                 (100, 110, 105, 125, 118): 5,       # clean 1-2-3-4
+                 (100, 110, 105, 125, 109): None,    # wave 4 overlaps wave 1, too deep for a wave 2
+                 (100, 120, 110, 125, 121): None}    # wave 3 shorter than wave 1
+        for prices, wave in cases.items():
+            self.assertEqual(bot.elliott(self.points(*prices), "long"), wave, prices)
+            flipped = self.points(*[300 - p for p in prices], first_high=True)
+            self.assertEqual(bot.elliott(flipped, "short"), wave, prices)
+            bounce = self.points(*prices, prices[-1] + 1)  # the next leg up has already begun
+            self.assertEqual(bot.elliott(bounce, "long"), wave, prices)
+
+    def test_signals_never_change_when_new_candles_arrive(self):
+        bars = market(8, 6000)
+        for rule in (COMBO, dict(COMBO, elliott=True), dict(CFG["strategy"], minutes=15)):
+            full = bot.signals(rule, bars)
+            self.assertGreater(len(full), 3)
+            for n in (3500, 4201, 5000):
+                seen = bars[n - 1][0] + H
+                self.assertEqual(bot.signals(rule, bars[:n]),
+                                 {t: v for t, v in full.items() if t <= seen})
+
+    def test_stochastic_and_macd(self):
+        flat = [[i, 10, 10, 10, 10] for i in range(60)]
+        self.assertEqual(bot.stochastic(flat)[0][-1], 50)
+        up = [[i, i, i + 1, i, i + 1] for i in range(60)]
+        self.assertAlmostEqual(bot.stochastic(up)[0][-1], 100)
+        line, sig = bot.macd([float(i) for i in range(200)])
+        self.assertAlmostEqual(line[-1], 7, 3)  # a steady climb of 1 settles at (26 - 12) / 2
+        self.assertAlmostEqual(sig[-1], 7, 3)
+
+
 class LiveMatchesBacktest(unittest.TestCase):
-    def test_many_small_runs_equal_one_replay(self):
-        """Also proves there is no look-ahead: a live run only ever sees prices up to its own time."""
-        data = {s: market(i, 8500) for i, s in enumerate(CFG["markets"])}
-        begin, stop = 1008 * H, (1008 + 24 * 288) * H
-        whole = bot.Engine(CFG)
-        whole.s["last"] = {s: b[1007][4] for s, b in data.items()}
-        whole.replay(data, {s: bot.signals(CFG["strategies"][CFG["active"]], b) for s, b in data.items()}, begin, stop)
+    """Many irregular live runs must give the same trades as one replay.
+
+    Also proves there is no look-ahead: a live run only ever sees prices up to its own time.
+    """
+
+    def check(self, strategy, warmup, length):
+        bot.use_chart(strategy["minutes"])
+        bar = bot.BAR
+        conf = dict(CFG, strategy=strategy, days=length * bar // bot.DAY)
+        data = {s: [[b[0] // H * bar] + b[1:] for b in market(i, warmup + length + 50)]
+                for i, s in enumerate(CFG["markets"])}
+        begin, stop = warmup * bar, (warmup + length) * bar
+        whole = bot.Engine(conf)
+        whole.s["last"] = {s: b[warmup - 1][4] for s, b in data.items()}
+        whole.replay(data, {s: bot.signals(strategy, b) for s, b in data.items()}, begin, stop)
         whole.finish(stop)
         self.assertGreater(len(whole.trades), 5)
 
-        def feed(symbol, days, now):
-            return [b for b in data[symbol] if b[0] + H <= now]
+        def feed(symbol, now):
+            return [b for b in data[symbol] if b[0] + bar <= now]
 
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
-            for f in ("rules.json", "template.html"):
-                (d / f).write_text((bot.HERE / f).read_text())
+            (d / "rules.json").write_text(json.dumps(conf))
+            (d / "template.html").write_text((bot.HERE / "template.html").read_text())
             with mock.patch.multiple(bot, HERE=d, STATE=d / "state.json", JOURNAL=d / "journal.csv",
                                      EQUITY=d / "equity.csv", fetch=feed), \
                     mock.patch.object(dashboard, "HERE", d), mock.patch("builtins.print"):
-                bot.start(CFG, begin)
+                bot.start(conf, begin)
                 with self.assertRaises(SystemExit):
-                    bot.start(CFG, begin)
+                    bot.start(conf, begin)
                 rng, now = random.Random(3), begin
-                while now < stop + 6 * H:
-                    now += rng.choice([100, 12 * H, 14 * H, 90 * H])
-                    bot.run(CFG, now)
+                while now < stop + 6 * bar:
+                    now += int(rng.choice([.3, 12, 14, 90]) * bar)
+                    bot.run(conf, now)
                 dashboard.build()
-                live = dashboard.rows("journal.csv")
-                curve = dashboard.rows("equity.csv")
+                live, curve = dashboard.rows("journal.csv"), dashboard.rows("equity.csv")
         key = lambda t: (t["opened"], t["closed"], t["symbol"], round(float(t["exit"]), 6), round(float(t["qty"]), 6))
         self.assertEqual([key(t) for t in live], [key(t) for t in whole.trades])
         times = [c["time"] for c in curve]
         self.assertEqual(times, sorted(set(times)))  # no repeats, in order
-        self.assertLessEqual({bot.iso(begin + 3600 * i) for i in range(1, 576)
-                              if (begin + 3600 * i) % 3600 == 0}, set(times))
+        self.assertLessEqual({bot.iso(t) for t in range(begin, stop, bar) if t % 3600 == 0}, set(times))
         self.assertAlmostEqual(float(curve[-1]["equity"]), whole.equity(), 1)
+
+    def test_running_strategy_on_daily_candles(self):
+        self.check(CFG["strategy"], 300, 365)
+
+    def test_five_tools_on_15_minutes(self):
+        self.check(dict(COMBO, elliott=True), 1008, 24 * 288)
 
 
 if __name__ == "__main__":

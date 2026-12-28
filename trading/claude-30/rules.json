@@ -1,8 +1,15 @@
 {
- "version": "v3",
- "active": "rsi_back_15m",
- "days": 30,
+ "version": "v5",
+ "days": 365,
  "account": 10000,
+ "strategy": {
+  "name": "Breakout 20, buy only",
+  "minutes": 1440,
+  "type": "breakout",
+  "n": 20,
+  "sl": 2,
+  "trail": 3
+ },
  "risk": {
   "risk_pct": 0.5,
   "max_open": 3,
@@ -28,83 +35,6 @@
   "GC=F": {
    "name": "Gold",
    "cost_pct": 0.02
-  }
- },
- "strategies": {
-  "ema_cross_5m": {
-   "type": "ema_cross",
-   "minutes": 5,
-   "sl": 1.5,
-   "tp": 3,
-   "short": true
-  },
-  "rsi_dip_5m": {
-   "type": "rsi_dip",
-   "minutes": 5,
-   "sl": 2,
-   "tp": 3,
-   "short": true
-  },
-  "breakout_5m": {
-   "type": "breakout",
-   "minutes": 5,
-   "n": 55,
-   "sl": 2,
-   "trail": 3
-  },
-  "breakout_5m_two_way": {
-   "type": "breakout",
-   "minutes": 5,
-   "n": 55,
-   "sl": 2,
-   "trail": 3,
-   "short": true
-  },
-  "ema_cross_15m": {
-   "type": "ema_cross",
-   "minutes": 15,
-   "sl": 1.5,
-   "tp": 3,
-   "short": true
-  },
-  "rsi_dip_15m": {
-   "type": "rsi_dip",
-   "minutes": 15,
-   "sl": 2,
-   "tp": 3,
-   "short": true
-  },
-  "breakout_15m": {
-   "type": "breakout",
-   "minutes": 15,
-   "n": 55,
-   "sl": 2,
-   "trail": 3
-  },
-  "breakout_15m_two_way": {
-   "type": "breakout",
-   "minutes": 15,
-   "n": 55,
-   "sl": 2,
-   "trail": 3,
-   "short": true
-  },
-  "rsi_back_15m": {
-   "type": "rsi_dip",
-   "minutes": 15,
-   "sl": 2,
-   "tp": 3,
-   "short": true,
-   "confirm": true
-  },
-  "rsi_back_15m_no_trend": {
-   "type": "rsi_dip",
-   "minutes": 15,
-   "sl": 2,
-   "tp": 3,
-   "short": true,
-   "confirm": true,
-   "trend": false
   }
  }
 }
