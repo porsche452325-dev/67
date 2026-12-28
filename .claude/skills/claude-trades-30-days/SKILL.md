@@ -53,6 +53,19 @@ never a moved one. `point_value` is the money made per 1.0 price move per unit:
 forex (look it up with the broker, do not guess). Fees include spread and
 funding if the fills do not. Leave `closed` and `exit` empty while a trade is open.
 
+## The built-in bot
+
+If `trading/claude-30/` exists in the repo, it is a running experiment: use it
+instead of starting another. Read its `README.md`, then:
+
+- "How is it going" / "day N": run `python3 bot.py run` there, then report from
+  `state.json`, `journal.csv` and `equity.csv`.
+- "Review": run the scorecard on its `journal.csv`, then follow phases 3 and 4.
+  Test an idea with `python3 bot.py backtest` first, and judge it on the unseen
+  part. Checking many ideas there wears it out, so say how many were tried.
+- Change rules only in `rules.json`, with a new `version`, after the user agrees.
+- Never hand-edit the journal, equity or state files.
+
 ## Phase 1: Set up (day 0)
 
 Read existing files first; if an experiment is running, continue it.

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Trades 30 Days</title>
+<style>
+:root{--page:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--bot:#257de0;--hold:#f47230;--up:#006c10;--down:#b52b2c}
+@media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--bot:#338ced;--hold:#e76624;--up:#53c556;--down:#eb6263}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:32px 16px 64px}h1{font-size:30px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:19px;margin:40px 0 4px}p{margin:0 0 12px;max-width:68ch}.sub{color:var(--ink2)}
+.big{font-size:52px;font-weight:650;letter-spacing:-.03em;line-height:1.1;margin-top:28px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--grid);border:1px solid var(--grid);margin:20px 0}
+.tiles div{background:var(--card);padding:12px 14px}.tiles b{display:block;font-size:21px}.tiles span{color:var(--ink2);font-size:14px}
+.up{color:var(--up)}.down{color:var(--down)}
+.plot{position:relative;background:var(--card);border:1px solid var(--grid);padding:14px}.legend{display:flex;gap:18px;font-size:14px;color:var(--ink2)}
+.legend i{display:inline-block;width:16px;height:2px;margin-right:6px;vertical-align:middle}svg{display:block;width:100%;height:260px;touch-action:pan-y}
+svg text{fill:var(--ink2);font-size:12px}#tip{position:absolute;pointer-events:none;display:none;background:var(--card);border:1px solid var(--axis);padding:6px 10px;font-size:13px;white-space:nowrap}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--grid)}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}tr:last-child td{border-bottom:0}th{color:var(--ink2);font-weight:500}
+th:first-child,td:first-child{text-align:left}.empty{padding:18px;background:var(--card);border:1px solid var(--grid);color:var(--ink2)}
+.active{font-weight:650}
+</style></head><body><main>
+<h1>Claude Trades 30 Days</h1><p class="sub" id="when"></p>
+<div class="big" id="eq"></div><p id="verdict"></p><div class="tiles" id="tiles"></div>
+<div class="plot"><div class="legend"><span><i style="background:var(--bot)"></i>Bot</span><span><i style="background:var(--hold)"></i>Just buying and holding all four</span></div><svg id="chart" role="img" aria-label="Account value of the bot compared with buying and holding"></svg><div id="tip"></div></div>
+<h2>Open now</h2><div id="open"></div>
+<h2>Every closed trade</h2><p class="sub">Winners and losers, newest first. 1R is the amount risked on the trade.</p><div id="trades"></div>
+<h2>How the strategies did on past prices</h2><p id="btnote"></p><div id="bt"></div>
+<h2>The rules</h2><p id="rules"></p>
+<p class="sub">Paper money only. Prices come from Yahoo Finance hourly candles, with trading costs included. This is an experiment, not investment advice.</p>
+</main><script>
+const D={"cfg":{"version":"v1","active":"breakout_4h","days":30,"account":10000,"risk":{"risk_pct":0.5,"max_open":3,"daily_loss_pct":2,"max_drawdown_pct":10},"markets":{"BTC-USD":{"name":"Bitcoin","cost_pct":0.15,"always_open":true},"ETH-USD":{"name":"Ethereum","cost_pct":0.15,"always_open":true},"SOL-USD":{"name":"Solana","cost_pct":0.15,"always_open":true},"GC=F":{"name":"Gold","cost_pct":0.02}},"strategies":{"ema_cross_1h":{"type":"ema_cross","hours":1,"sl":1.5,"tp":3,"short":true},"ema_cross_4h":{"type":"ema_cross","hours":4,"sl":1.5,"tp":3,"short":true},"rsi_dip_1h":{"type":"rsi_dip","hours":1,"sl":2,"tp":3,"short":true},"rsi_dip_4h":{"type":"rsi_dip","hours":4,"sl":2,"tp":3,"short":true},"breakout_1h":{"type":"breakout","hours":1,"n":55,"sl":2,"trail":3},"breakout_1h_two_way":{"type":"breakout","hours":1,"n":55,"sl":2,"trail":3,"short":true},"breakout_4h":{"type":"breakout","hours":4,"n":55,"sl":2,"trail":3},"breakout_4h_two_way":{"type":"breakout","hours":4,"n":55,"sl":2,"trail":3,"short":true}}},"state":{"started":1798484400,"ends":1801076400,"next":1798484400,"first_prices":{"BTC-USD":48414.671875,"ETH-USD":1539.77001953125,"SOL-USD":58.970001220703125,"GC=F":3600.800048828125},"first_version":"v1","account":10000,"engine":{"cash":10000,"open":{},"pending":{},"last":{"BTC-USD":48414.671875,"ETH-USD":1539.77001953125,"SOL-USD":58.970001220703125,"GC=F":3600.800048828125},"peak":10000,"max_dd":0.0,"halted":null,"day":null,"day_start":10000}},"equity":[{"time":"2026-12-28T19:00Z","equity":"10000","hold":"10000"}],"trades":[],"luck":null,"backtest":{"tune":["2025-02-08T00:00Z","2026-03-28T06:36Z"],"unseen":["2026-03-28T06:36Z","2026-12-28T19:00Z"],"hold":{"tune":-13.730092630755584,"unseen":-24.823435209816655},"results":[{"name":"rsi_dip_4h","tune":{"trades":14,"win":71.42857142857143,"avg_r":0.7104796690888343,"pf":3.2839575408759436,"ret":5.055506626602035,"dd":1.2942801523276204},"unseen":{"trades":15,"win":40.0,"avg_r":-0.08743443174320215,"pf":0.857664840182506,"ret":-0.6942992020352867,"dd":2.241393400623648}},{"name":"breakout_4h","tune":{"trades":89,"win":43.82022471910113,"avg_r":0.42461204315462,"pf":1.9186424546896905,"ret":20.131225303375256,"dd":6.23253137420523},"unseen":{"trades":45,"win":22.22222222222222,"avg_r":-0.06548608923622454,"pf":0.877346721915318,"ret":-1.8801468152026435,"dd":9.134408456783017}},{"name":"breakout_4h_two_way","tune":{"trades":171,"win":44.44444444444444,"avg_r":0.26304096697526486,"pf":1.5538720678442755,"ret":24.18666583844924,"dd":6.379507073330837},"unseen":{"trades":105,"win":29.523809523809526,"avg_r":0.004609796522681241,"pf":0.9803750408185644,"ret":-0.6060428020070896,"dd":10.85492041785564}},{"name":"breakout_1h_two_way","tune":{"trades":669,"win":33.931240657698055,"avg_r":0.020561686923220034,"pf":0.9814286143771092,"ret":-3.1350179029310365,"dd":23.664527161978434},"unseen":{"trades":404,"win":28.217821782178216,"avg_r":-0.1749208373461261,"pf":0.732761875671531,"ret":-26.31287747086781,"dd":26.381575652614554}},{"name":"breakout_1h","tune":{"trades":361,"win":33.795013850415515,"avg_r":0.016556233090831138,"pf":1.0739326825211144,"ret":7.045860719724706,"dd":15.17886938455385},"unseen":{"trades":192,"win":23.4375,"avg_r":-0.30208765003382687,"pf":0.581102617287643,"ret":-23.651661081970886,"dd":24.623401064002827}},{"name":"ema_cross_4h","tune":{"trades":290,"win":29.655172413793103,"avg_r":-0.223550141905993,"pf":0.7034140175763816,"ret":-28.018951388313894,"dd":30.571314569528653},"unseen":{"trades":200,"win":29.0,"avg_r":-0.27902718451846786,"pf":0.648386548675395,"ret":-24.10975561197737,"dd":24.477375367776133}},{"name":"rsi_dip_1h","tune":{"trades":72,"win":37.5,"avg_r":-0.2290278789315268,"pf":0.679631267404219,"ret":-8.220008609289653,"dd":11.49815616415758},"unseen":{"trades":44,"win":47.72727272727273,"avg_r":-0.002179530407057408,"pf":0.9770572254607529,"ret":-0.3208324602300361,"dd":4.050995566523996}},{"name":"ema_cross_1h","tune":{"trades":985,"win":33.70558375634518,"avg_r":-0.25845659384986935,"pf":0.7262451849946381,"ret":-60.99319029646018,"dd":63.39874560359034},"unseen":{"trades":646,"win":35.294117647058826,"avg_r":-0.21760604573084338,"pf":0.7390506174286966,"ret":-41.874120845261665,"dd":42.88255047852879}}]}},$=i=>document.getElementById(i),S=D.state,A=S.account,C=D.cfg,R=C.risk;
+const money=(v,d=2)=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>(v>0?'+':'')+v.toFixed(2)+'%',cls=v=>v>0?'up':v<0?'down':'';
+const when=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
+const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Bangkok'});
+const name=s=>C.markets[s]?C.markets[s].name:s;
+const E=D.equity.map(r=>({t:Date.parse(r.time),bot:+r.equity,hold:+r.hold})),L=E[E.length-1];
+const T=D.trades.map(t=>{const d=t.side=='long'?1:-1,p=(t.exit-t.entry)*d*t.qty-t.fees;return{...t,p,r:p/(Math.abs(t.entry-t.stop)*t.qty)}});
+const over=S.next>=S.ends,dn=Math.min(C.days,Math.floor((S.next-S.started)/86400)+1);
+$('when').textContent=(over?'Finished':'Day '+dn+' of '+C.days)+'. Updated '+when(S.next*1000)+' Bangkok time. Ends '+day(S.ends*1000)+'.';
+const ret=(L.bot/A-1)*100,hr=(L.hold/A-1)*100;$('eq').textContent=money(L.bot);
+let v;if(S.engine.halted)v='Stopped: the account fell '+R.max_drawdown_pct+'% from its best point, so the bot is not allowed to trade any more.';
+else if(!T.length)v='No closed trades yet, so there is nothing to judge.';
+else if(!D.luck)v='Too early to judge: '+T.length+' closed trade'+(T.length>1?'s':'')+'. The luck check starts at 10.';
+else if(D.luck[0]>0)v='The results are better than luck would usually give. That is a good sign, not proof.';
+else if(D.luck[1]<0)v='The strategy is losing, and bad luck alone probably does not explain it.';
+else v='This could still be luck. There are not enough trades to tell.';$('verdict').textContent=v;
+const wins=T.filter(t=>t.p>0).length;
+$('tiles').innerHTML=[['Bot',pct(ret),cls(ret)],['Buy and hold',pct(hr),cls(hr)],['Closed trades',T.length,''],['Won',T.length?wins+' of '+T.length:'None yet',''],['Biggest drop',S.engine.max_dd.toFixed(2)+'%','']].map(x=>`<div><span>${x[0]}</span><b class="${x[2]}">${x[1]}</b></div>`).join('');
+const table=(h,r)=>'<div class="scroll"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.join('')+'</table></div>';
+const row=(c,k='')=>`<tr class="${k}">`+c.map(x=>`<td>${x}</td>`).join('')+'</tr>',sg=(v,s)=>`<span class="${cls(v)}">${s}</span>`;
+const px=v=>(+v).toLocaleString('en-US',{maximumFractionDigits:2});
+const O=Object.entries(S.engine.open);
+$('open').innerHTML=O.length?table(['Market','Side','Entry','Now','Stop','Profit'],O.map(([s,p])=>{const n=S.engine.last[s],g=(n-p.entry)*p.dir*p.qty-p.fee;return row([name(s),p.dir>0?'Buy':'Sell',px(p.entry),px(n),px(p.stop),sg(g,money(g))])})):'<div class="empty">Nothing open. The bot waits until a 4-hour candle closes above its last 55 highs in an uptrend.</div>';
+if(C.active!='breakout_4h'&&!O.length)$('open').innerHTML='<div class="empty">Nothing open. The bot is waiting for its rules to match.</div>';
+$('trades').innerHTML=T.length?table(['Market','Side','Opened','Closed','Entry','Exit','Why it closed','Profit','R','Rules'],[...T].reverse().map(t=>row([name(t.symbol),t.side=='long'?'Buy':'Sell',when(t.opened),when(t.closed),px(t.entry),px(t.exit),t.note,sg(t.p,money(t.p)),t.r.toFixed(2),t.rules_version]))):'<div class="empty">No closed trades yet.</div>';
+const B=D.backtest;if(B){const alive=B.results.filter(r=>r.unseen.ret>0).length;
+$('btnote').textContent=`Each strategy was compared on older prices (${B.tune[0].slice(0,10)} to ${B.unseen[0].slice(0,10)}), then checked on newer prices it had not seen. `+(alive?`${alive} of ${B.results.length} made money on the newer prices.`:`None of the ${B.results.length} made money on the newer prices, so do not expect a profit.`)+` Buying and holding returned ${pct(B.hold.unseen)} over that newer period. The bold row is the one running now.`;
+const nm=s=>s.replace('ema_cross','Average cross').replace('rsi_dip','RSI dip').replace('breakout','Breakout').replace('_1h',', 1 hour').replace('_4h',', 4 hour').replace('_two_way',', buy and sell');
+$('bt').innerHTML=table(['Strategy','Newer return','Older return','Newer trades','Newer win rate','Newer biggest drop'],B.results.map(r=>row([nm(r.name),sg(r.unseen.ret,pct(r.unseen.ret)),sg(r.tune.ret,pct(r.tune.ret)),r.unseen.trades,r.unseen.win.toFixed(0)+'%',r.unseen.dd.toFixed(1)+'%'],r.name==C.active?'active':'')))}
+$('rules').textContent=`Rules ${C.version}. Risk ${R.risk_pct}% of the account per trade, at most ${R.max_open} trades open, no borrowing. No new trades for the day after losing ${R.daily_loss_pct}%. Everything stops if the account falls ${R.max_drawdown_pct}% from its best point.`;
+function draw(){const s=$('chart'),W=s.clientWidth,H=260,l=58,r=12,t=14,b=26,all=E.flatMap(e=>[e.bot,e.hold]);
+let lo=Math.min(...all),hi=Math.max(...all);const pad=Math.max((hi-lo)*.12,A*.005);lo-=pad;hi+=pad;
+const t0=S.started*1000,t1=Math.max(L.t,t0+864e5),X=v=>l+(v-t0)/(t1-t0)*(W-l-r),Y=v=>t+(hi-v)/(hi-lo)*(H-t-b);
+const raw=(hi-lo)/4,mag=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*mag).find(k=>k>=raw);let g='';
+for(let y=Math.ceil(lo/st)*st;y<=hi;y+=st)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid)"/><text x="${l-8}" y="${Y(y)+4}" text-anchor="end">${money(y,0)}</text>`;
+g+=`<text x="${l}" y="${H-6}">${day(t0)}</text><text x="${W-r}" y="${H-6}" text-anchor="end">${day(t1)}</text>`;
+for(const k of['hold','bot']){const c=`var(--${k})`;g+=`<path d="M${E.map(e=>X(e.t).toFixed(1)+' '+Y(e[k]).toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(L.t)}" cy="${Y(L[k])}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`}
+s.innerHTML=g+`<line id="cross" y1="${t}" y2="${H-b}" stroke="var(--axis)" visibility="hidden"/>`;
+s.onpointermove=ev=>{const x=ev.clientX-s.getBoundingClientRect().left;const e=E.reduce((a,c)=>Math.abs(X(c.t)-x)<Math.abs(X(a.t)-x)?c:a),q=$('cross'),p=$('tip');q.setAttribute('x1',X(e.t));q.setAttribute('x2',X(e.t));q.setAttribute('visibility','visible');
+p.innerHTML=`<b>${when(e.t)}</b><br>Bot ${money(e.bot)}<br>Buy and hold ${money(e.hold)}`;p.style.display='block';p.style.top='46px';p.style.left=Math.max(4,Math.min(X(e.t)+24,W-p.offsetWidth))+'px'};
+s.onpointerleave=()=>{$('tip').style.display='none';$('cross').setAttribute('visibility','hidden')}}
+draw();addEventListener('resize',draw);
+</script></body></html>

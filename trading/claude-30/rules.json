@@ -1,0 +1,23 @@
+{
+ "version": "v1",
+ "active": "breakout_4h",
+ "days": 30,
+ "account": 10000,
+ "risk": {"risk_pct": 0.5, "max_open": 3, "daily_loss_pct": 2, "max_drawdown_pct": 10},
+ "markets": {
+  "BTC-USD": {"name": "Bitcoin", "cost_pct": 0.15, "always_open": true},
+  "ETH-USD": {"name": "Ethereum", "cost_pct": 0.15, "always_open": true},
+  "SOL-USD": {"name": "Solana", "cost_pct": 0.15, "always_open": true},
+  "GC=F": {"name": "Gold", "cost_pct": 0.02}
+ },
+ "strategies": {
+  "ema_cross_1h": {"type": "ema_cross", "hours": 1, "sl": 1.5, "tp": 3, "short": true},
+  "ema_cross_4h": {"type": "ema_cross", "hours": 4, "sl": 1.5, "tp": 3, "short": true},
+  "rsi_dip_1h": {"type": "rsi_dip", "hours": 1, "sl": 2, "tp": 3, "short": true},
+  "rsi_dip_4h": {"type": "rsi_dip", "hours": 4, "sl": 2, "tp": 3, "short": true},
+  "breakout_1h": {"type": "breakout", "hours": 1, "n": 55, "sl": 2, "trail": 3},
+  "breakout_1h_two_way": {"type": "breakout", "hours": 1, "n": 55, "sl": 2, "trail": 3, "short": true},
+  "breakout_4h": {"type": "breakout", "hours": 4, "n": 55, "sl": 2, "trail": 3},
+  "breakout_4h_two_way": {"type": "breakout", "hours": 4, "n": 55, "sl": 2, "trail": 3, "short": true}
+ }
+}

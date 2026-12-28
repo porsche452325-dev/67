@@ -1,0 +1,29 @@
+{
+ "started": 1798484400,
+ "ends": 1801076400,
+ "next": 1798484400,
+ "first_prices": {
+  "BTC-USD": 48414.671875,
+  "ETH-USD": 1539.77001953125,
+  "SOL-USD": 58.970001220703125,
+  "GC=F": 3600.800048828125
+ },
+ "first_version": "v1",
+ "account": 10000,
+ "engine": {
+  "cash": 10000,
+  "open": {},
+  "pending": {},
+  "last": {
+   "BTC-USD": 48414.671875,
+   "ETH-USD": 1539.77001953125,
+   "SOL-USD": 58.970001220703125,
+   "GC=F": 3600.800048828125
+  },
+  "peak": 10000,
+  "max_dd": 0.0,
+  "halted": null,
+  "day": null,
+  "day_start": 10000
+ }
+}
