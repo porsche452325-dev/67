@@ -1,0 +1,39 @@
+name: Claude Trading Bot (paper money)
+
+on:
+  schedule:
+    - cron: "35 0 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: claude-30
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            trading/claude-30
+            .claude/skills/claude-trades-30-days
+      - name: Process new candles
+        working-directory: trading/claude-30
+        run: python3 bot.py run
+      - name: Save results
+        run: |
+          git config user.name "claude-30-bot"
+          git config user.email "claude-30-bot@users.noreply.github.com"
+          git add trading/claude-30
+          git diff --cached --quiet && exit 0
+          git commit -m "Paper trading update $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

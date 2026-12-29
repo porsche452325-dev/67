@@ -1,0 +1,40 @@
+{
+ "version": "v5",
+ "days": 365,
+ "account": 10000,
+ "strategy": {
+  "name": "Breakout 20, buy only",
+  "minutes": 1440,
+  "type": "breakout",
+  "n": 20,
+  "sl": 2,
+  "trail": 3
+ },
+ "risk": {
+  "risk_pct": 0.5,
+  "max_open": 3,
+  "daily_loss_pct": 2,
+  "max_drawdown_pct": 10
+ },
+ "markets": {
+  "BTC-USD": {
+   "name": "Bitcoin",
+   "cost_pct": 0.15,
+   "always_open": true
+  },
+  "ETH-USD": {
+   "name": "Ethereum",
+   "cost_pct": 0.15,
+   "always_open": true
+  },
+  "SOL-USD": {
+   "name": "Solana",
+   "cost_pct": 0.15,
+   "always_open": true
+  },
+  "GC=F": {
+   "name": "Gold",
+   "cost_pct": 0.02
+  }
+ }
+}
