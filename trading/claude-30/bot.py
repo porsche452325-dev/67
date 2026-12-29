@@ -299,7 +299,7 @@ class Engine:
         # Size so the stop costs risk_pct, and never borrow: total position value <= equity.
         used = sum(p["qty"] * p["entry"] for p in s["open"].values())
         qty = min(eq * risk["risk_pct"] / 100 / sig["sl"], max(0, eq - used) / price)
-        if qty * price < self.cfg.get("min_order", 1):  # exchanges refuse very small orders
+        if qty * price < 1:
             return
         fee = price * qty * self.cfg["markets"][sym]["cost_pct"] / 100
         s["cash"] -= fee

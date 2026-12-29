@@ -2,7 +2,7 @@
 import copy,json,time
 import bot,research as R
 D=86400;bot.use_chart(1440)
-now=time.time();base=json.loads((bot.HERE/'rules.json').read_text());base.update(account=10000,min_order=1);base['risk'].update(risk_pct=1,max_drawdown_pct=1000)
+now=time.time();base=json.loads((bot.HERE/'rules.json').read_text());base['risk']['max_drawdown_pct']=1000
 split=1653955200
 def go(data,rule,cost,a,z,ro=None):
     c=copy.deepcopy(base);c['markets']={s:dict(name=s,cost_pct=cost(s)) for s in data};c['risk'].update(ro or {})

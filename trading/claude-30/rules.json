@@ -1,8 +1,7 @@
 {
- "version": "v7",
+ "version": "v6",
  "days": 365,
- "account": 50,
- "min_order": 5,
+ "account": 10000,
  "strategy": {
   "name": "Breakout 20, buy only",
   "minutes": 1440,
@@ -12,10 +11,10 @@
   "trail": 3
  },
  "risk": {
-  "risk_pct": 2,
+  "risk_pct": 1,
   "max_open": 3,
   "daily_loss_pct": 2,
-  "max_drawdown_pct": 20
+  "max_drawdown_pct": 10
  },
  "markets": {
   "BTC-USD": {

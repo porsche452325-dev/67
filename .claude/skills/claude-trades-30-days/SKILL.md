@@ -60,8 +60,7 @@ instead of starting another. Read its `README.md`, then:
 
 - "How is it going" / "day N": run `python3 bot.py run` there, then report from
   `state.json`, `journal.csv` and `equity.csv`.
-- "Review": run the scorecard on its `journal.csv` (with `--account` set to the
-  `account` in `rules.json`), then follow phases 3 and 4.
+- "Review": run the scorecard on its `journal.csv`, then follow phases 3 and 4.
   Test an idea by adding it to `KINDS` in `research.py`, and judge it on the newer
   part. Checking many ideas there wears it out, so say how many were tried (40 so far).
 - Change rules only in `rules.json`, with a new `version`, after the user agrees.
