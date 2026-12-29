@@ -37,17 +37,14 @@ def iso(t):
 
 
 # ------------------------------------------------------------------ data
-def fetch(symbol, now=None):
-    """Closed candles from Yahoo as [time, open, high, low, close]."""
-    now = now or time.time()
-    span = {"range": f"{DAYS}d"} if DAYS else {"period1": 1420070400, "period2": int(now)}
+def download(symbol, interval, **span):
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?"
-           + urllib.parse.urlencode({**span, "interval": INTERVAL}))
+           + urllib.parse.urlencode({**span, "interval": interval}))
     for attempt in range(4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=30) as r:
-                return parse(json.load(r), now)
+                return json.load(r)["chart"]["result"][0]
         except Exception as e:
             error = e
             if attempt < 3:
@@ -55,15 +52,38 @@ def fetch(symbol, now=None):
     raise RuntimeError(f"no prices for {symbol}: {error}")
 
 
-def parse(data, now):
-    res = data["chart"]["result"][0]
+def fetch(symbol, now=None):
+    """Closed candles from Yahoo as [time, open, high, low, close]."""
+    now = now or time.time()
+    res = download(symbol, INTERVAL, **({"range": f"{DAYS}d"} if DAYS else {"period1": 1420070400, "period2": int(now)}))
+    bars = parse(res, now, BAR)
+    if BAR == DAY:
+        # Yahoo often leaves yesterday's daily candle blank for hours. Build it from hourly prices.
+        have = {b[0] for b in bars}
+        blank = {t - t % DAY for t in res["timestamp"] if t > now - 7 * DAY and t - t % DAY + DAY <= now} - have
+        if blank:
+            bars = sorted(bars + daily_from_hourly(parse(download(symbol, "1h", range="10d"), now, 3600), blank))
+    return bars
+
+
+def daily_from_hourly(hourly, days):
+    out = []
+    for day in sorted(days):
+        part = [b for b in hourly if day <= b[0] < day + DAY]
+        # Only trust a nearly complete day that reaches its last hour.
+        if len(part) >= 20 and part[-1][0] >= day + 23 * 3600:
+            out += resample(part, 1440)
+    return out
+
+
+def parse(res, now, size):
     q, out = res["indicators"]["quote"][0], {}
     for t, o, h, l, c in zip(res["timestamp"], q["open"], q["high"], q["low"], q["close"]):
         # Skip gaps and, on short charts, the live quote Yahoo appends off the grid.
-        if None in (o, h, l, c) or (BAR < DAY and t % BAR):
+        if None in (o, h, l, c) or (size < DAY and t % size):
             continue
-        t -= t % BAR  # daily candles are stamped with the exchange's own opening time
-        if t + BAR <= now:  # never the candle still forming
+        t -= t % size  # daily candles are stamped with the exchange's own opening time
+        if t + size <= now:  # never the candle still forming
             out[t] = [t, o, max(o, h, l, c), min(o, h, l, c), c]
     return [out[t] for t in sorted(out)]
 
@@ -405,6 +425,13 @@ def run(cfg, now):
     always = [b for s, b in data.items() if cfg["markets"][s].get("always_open")]
     if always:
         end = min(end, min(b[-1][0] for b in always) + BAR)
+        # Never step over a recent day that Yahoo has not published yet: wait for it instead.
+        have = set.intersection(*({x[0] for x in b} for b in always))
+        for t in range(max(st["next"], int(now) - int(now) % BAR - 3 * DAY), end, BAR):
+            if BAR == DAY and t not in have:
+                print(f"Waiting for prices for {iso(t)[:10]}")
+                end = t
+                break
         if max(b[0][0] for b in always) > st["next"]:
             raise SystemExit("Stopped for too long: Yahoo no longer has the candles since the last run.")
     if end <= st["next"]:

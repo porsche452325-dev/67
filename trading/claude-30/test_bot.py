@@ -17,7 +17,7 @@ H = 300
 def cfg(**risk):
     c = json.loads(json.dumps(CFG))
     c["markets"] = {"X": {"name": "X", "cost_pct": 0, "always_open": True}}
-    c["risk"].update(risk)
+    c["risk"].update({"risk_pct": 0.5, **risk})  # fixed here, so changing rules.json cannot break these
     return c
 
 
@@ -132,6 +132,46 @@ class ElliottWaves(unittest.TestCase):
         line, sig = bot.macd([float(i) for i in range(200)])
         self.assertAlmostEqual(line[-1], 7, 3)  # a steady climb of 1 settles at (26 - 12) / 2
         self.assertAlmostEqual(sig[-1], 7, 3)
+
+
+class BlankDays(unittest.TestCase):
+    """Yahoo can leave a finished day blank for hours."""
+    D = bot.DAY
+
+    def setUp(self):
+        bot.use_chart(1440)
+
+    def yahoo(self, times, price):
+        v = [price(t) for t in times]
+        return dict(timestamp=times, indicators=dict(quote=[dict(open=v, high=v, low=v, close=v)]))
+
+    def get(self, hours):
+        D = self.D
+        daily = self.yahoo([0, D, 2 * D, 3 * D], lambda t: None if t == 2 * D else 10)
+        hourly = self.yahoo([2 * D + 3600 * h for h in hours], lambda t: 50 + (t % D) // 3600)
+        with mock.patch.object(bot, "download", lambda s, interval, **k: daily if interval == "1d" else hourly):
+            return bot.fetch("X", 3 * D + 2000)
+
+    def test_filled_from_hourly(self):
+        self.assertEqual(self.get(range(24))[-1], [2 * self.D, 50, 73, 50, 73])
+
+    def test_not_filled_from_half_a_day(self):
+        self.assertEqual(self.get(range(12))[-1][0], self.D)
+
+    def test_run_waits_instead_of_skipping(self):
+        D, conf = self.D, dict(CFG, markets={"X": {"name": "X", "cost_pct": 0, "always_open": True}})
+        bars = [[i * D, 10, 11, 9, 10] for i in range(300)]
+        with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print"):
+            state = Path(d) / "state.json"
+            with mock.patch.multiple(bot, STATE=state, JOURNAL=Path(d) / "j", EQUITY=Path(d) / "e"):
+                with mock.patch.object(bot, "fetch", lambda s, n: [b for b in bars if b[0] + D <= n]):
+                    bot.start(conf, 295 * D)
+                with mock.patch.object(bot, "fetch", lambda s, n: [b for b in bars if b[0] + D <= n and b[0] != 296 * D]):
+                    bot.run(conf, 299 * D + 7200)
+                self.assertEqual(json.loads(state.read_text())["next"], 296 * D)
+                with mock.patch.object(bot, "fetch", lambda s, n: [b for b in bars if b[0] + D <= n]):
+                    bot.run(conf, 299 * D + 7200)
+                self.assertEqual(json.loads(state.read_text())["next"], 299 * D)
 
 
 class LiveMatchesBacktest(unittest.TestCase):
