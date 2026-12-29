@@ -61,5 +61,6 @@ Ask Claude for a review with `/claude-trades-30-days review`.
 ## Limits
 
 - Fills are simulated at the next daily open, with costs of 0.15% per side for crypto and 0.02% for gold.
+- Yahoo can leave a finished day blank for hours. The bot then builds that day from hourly prices, or waits up to 3 days.
 - Gold uses the futures price (GC=F), which can jump when the contract rolls over.
 - Rules v1 to v4 were replaced within the first hour and made no trades.
