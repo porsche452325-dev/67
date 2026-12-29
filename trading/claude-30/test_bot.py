@@ -17,7 +17,7 @@ H = 300
 def cfg(**risk):
     c = json.loads(json.dumps(CFG))
     c["markets"] = {"X": {"name": "X", "cost_pct": 0, "always_open": True}}
-    c["risk"].update(risk)
+    c["risk"].update({"risk_pct": 0.5, **risk})  # fixed here, so changing rules.json cannot break these
     return c
 
 
