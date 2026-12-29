@@ -15,6 +15,8 @@
 
 ## Install (Windows or Mac, MetaTrader 5 desktop)
 
+**Quick way on Windows:** open MetaTrader 5 once, put `Install-Bot.bat` and `GoldH1Breakout.mq5` in the same folder, and double-click `Install-Bot.bat`. It does steps 2 and 3. It has not been tried on a Windows PC yet.
+
 The phone app cannot run bots, but it shows the trades if you log in to the same demo account.
 
 1. Open a **demo** account with about $10,000: File > Open an Account.
