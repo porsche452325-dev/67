@@ -9,7 +9,7 @@ from unittest import mock
 import bot
 import dashboard
 
-CFG = json.loads((bot.HERE / "rules.json").read_text())
+CFG = dict(json.loads((bot.HERE / "rules.json").read_text()), account=10000, min_order=1)
 COMBO = dict(name="combo", minutes=15, type="combo", sl=2, tp=3, short=True)
 H = 300
 
@@ -65,6 +65,14 @@ class Fills(unittest.TestCase):
     def test_no_borrowing(self):
         e = self.trade([[100, 101, 99, 100]], risk_pct=50)
         self.assertLessEqual(e.s["open"]["X"]["qty"] * 100, 10000)
+
+    def test_skips_orders_below_the_minimum(self):
+        for minimum, opened in ((400, True), (600, False)):  # this order is worth $500
+            e = bot.Engine(dict(cfg(), min_order=minimum))
+            e.step(0, {"X": [0, 100, 100, 100, 100]}, {"X": {H: dict(side="long", sl=10, tp=20, trail=0)}})
+            e.step(H, {"X": [H, 100, 101, 99, 100]}, {})
+            self.assertEqual("X" in e.s["open"], opened)
+            self.assertEqual(e.equity(), 10000)
 
     def test_drawdown_halt(self):
         e = self.trade([[100, 101, 99, 100], [100, 101, 91, 91.5]], risk_pct=50, max_drawdown_pct=5)

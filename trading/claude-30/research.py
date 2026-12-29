@@ -41,7 +41,10 @@ def score(engine, cfg):
 
 def main():
     now, base = time.time(), json.loads((bot.HERE / "rules.json").read_text())
-    base["risk"]["max_drawdown_pct"] = 1000  # judge every strategy over the whole period
+    # Same conditions for every strategy, whatever the live account uses. No safety stop, so each
+    # one is judged over the whole period.
+    base.update(account=10000, min_order=1)
+    base["risk"].update(risk_pct=1, max_drawdown_pct=1000)
     results, holds, feeds = [], {}, {}
     for minutes, (interval, size, _) in bot.CHARTS.items():
         bot.use_chart(minutes)
