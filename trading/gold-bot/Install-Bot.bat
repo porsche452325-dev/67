@@ -1,13 +1,13 @@
 @echo off
 setlocal
 title Install the gold trading bot (demo only)
-rem Copies GoldH1Breakout.mq5 into every MetaTrader 5 found for this user and compiles it.
+rem Copies GoldBot.mq5 into every MetaTrader 5 found for this user and compiles it.
 rem It does not place trades, change MT5 settings, use the internet or need admin rights.
 
 set "SRC="
-for /f "delims=" %%F in ('dir /b /a-d /o-d "%~dp0GoldH1Breakout*.mq5" 2^>nul') do if not defined SRC set "SRC=%~dp0%%F"
+for /f "delims=" %%F in ('dir /b /a-d /o-d "%~dp0GoldBot*.mq5" 2^>nul') do if not defined SRC set "SRC=%~dp0%%F"
 if not defined SRC (
-  echo I cannot find GoldH1Breakout.mq5.
+  echo I cannot find GoldBot.mq5.
   echo Put it in the same folder as this installer, then run this again.
   goto end
 )
@@ -29,7 +29,7 @@ if %GOOD%==0 (
 echo DONE. Now in MetaTrader 5:
 echo   1. Log in to a DEMO account with about $10,000.
 echo   2. Open a GOLD chart. Press Ctrl+N, right-click Expert Advisors, click Refresh.
-echo   3. Drag GoldH1Breakout onto the chart, tick Allow Algo Trading, press OK.
+echo   3. Drag GoldBot onto the chart, tick Allow Algo Trading, press OK.
 echo   4. Click Algo Trading at the top so it turns green.
 
 :end
@@ -40,7 +40,7 @@ exit /b
 :install
 set /a FOUND+=1
 set "DATA=%~1"
-set "BOT=%~1\MQL5\Experts\GoldH1Breakout"
+set "BOT=%~1\MQL5\Experts\GoldBot"
 set "APP="
 echo.
 echo Found MetaTrader 5 data in:

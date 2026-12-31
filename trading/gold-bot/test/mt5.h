@@ -12,7 +12,7 @@ using std::string; typedef long long ll; typedef unsigned long ulong; typedef un
 #define input static
 struct MqlRates { datetime time; double open, high, low, close; };
 template<class T> struct Arr { std::vector<T> v; T &operator[](int i) { return v.at(i); } const T &operator[](int i) const { return v.at(i); } };
-enum { INIT_SUCCEEDED, INIT_FAILED, INIT_PARAMETERS_INCORRECT }; enum { PERIOD_H1 };
+enum { INIT_SUCCEEDED, INIT_FAILED, INIT_PARAMETERS_INCORRECT }; enum ENUM_TIMEFRAMES { PERIOD_H1 }; inline string EnumToString(ENUM_TIMEFRAMES) { return "PERIOD_H1"; }
 enum { ACCOUNT_TRADE_MODE, ACCOUNT_BALANCE }; enum { ACCOUNT_TRADE_MODE_DEMO, ACCOUNT_TRADE_MODE_REAL = 2 };
 enum { SYMBOL_ASK, SYMBOL_BID }; enum ENUM_ORDER_TYPE { ORDER_TYPE_BUY, ORDER_TYPE_SELL };
 enum { POSITION_TIME, POSITION_SYMBOL, POSITION_MAGIC }; enum { DEAL_ENTRY, DEAL_MAGIC, DEAL_PROFIT, DEAL_SWAP, DEAL_COMMISSION };
@@ -48,3 +48,4 @@ struct CTrade {
    uint ResultRetcode() { return rc; } string ResultRetcodeDescription() { return "rejected"; } };
 // The bot's functions, in the order MetaTrader would find them.
 bool IsDemo(); void Show(); void Say(string); void CheckBar(const Arr<MqlRates> &, const int); void Enter(const int, const double); void FindPosition(ulong &, bool &); int LossesToday();
+int ThreeAgree(const Arr<MqlRates> &, const int, const double); int Breakout(const Arr<MqlRates> &, const double); int Agree(const double, const double, const double, const double); double RawK(const Arr<MqlRates> &, const int);

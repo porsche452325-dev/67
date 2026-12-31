@@ -4,6 +4,7 @@
 int main(int c, char **v) {
    std::ifstream f(v[1]); string l; while(std::getline(f, l)) { MqlRates r; if(sscanf(l.c_str(), "%lld,%lf,%lf,%lf,%lf", &r.time, &r.open, &r.high, &r.low, &r.close) == 5) B.push_back(r); }
    int manual = 0; for(int i = 2; i < c; i++) { string a = v[i]; size_t e = a.find('='); string k = a.substr(0, e); double x = atof(a.substr(e + 1).c_str());
+      if(k == "breakout") InpStrategy = BREAKOUT;
       if(k == "loss") InpMaxLossesDay = x;
       if(k == "bal") bal = x;
       if(k == "spread") spread = x;
